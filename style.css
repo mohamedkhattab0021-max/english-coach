@@ -192,3 +192,13 @@ main{max-width:720px;margin:0 auto;padding:16px}
 #chat-new{display:block;margin:12px auto 0}
 .progress-line{height:8px;background:#fff3d6;border-radius:99px;overflow:hidden;margin:6px 0 12px}
 .progress-line > div{height:100%;background:var(--accent2);width:0;transition:width .3s;border-radius:99px}
+
+/* ===== قسم الصوتيات v2 ===== */
+.phon-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.phon-card{background:var(--card,#1d2b25);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;transition:transform .15s}
+.phon-card:active{transform:scale(.95)}
+.phon-big{font-family:'Fredoka',sans-serif;font-size:1.9rem;font-weight:700;color:var(--accent,#ffd166)}
+.phon-ex{font-family:'Fredoka',sans-serif;font-size:1rem;margin-top:4px;color:#fff}
+.phon-ar{font-size:.75rem;color:var(--muted,#9fb3a8);margin-top:2px}
+.phon-letters{font-family:'Fredoka',sans-serif;font-size:4rem;font-weight:700;color:var(--accent,#ffd166);text-align:center;line-height:1.1}
+@media (min-width:480px){.phon-grid{grid-template-columns:repeat(4,1fr)}}

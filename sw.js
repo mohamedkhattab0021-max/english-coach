@@ -1,4 +1,4 @@
-const CACHE = 'etkalem-v1';
+const CACHE = 'etkalem-v2';
 const CORE = [
   './', './index.html', './style.css', './app.js', './data.js', './config.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e=>{
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   const isMedia = url.origin === location.origin &&
-    /\/(img-|sent-|narr-)/.test(url.pathname);
+    /\/(img-|sent-|narr-|phon-)/.test(url.pathname);
   if (isMedia){
     // الفيديوهات والصوت والصور: cache-first (بتتخزن بعد أول تشغيل فتشتغل بدون نت)
     e.respondWith(caches.open(CACHE).then(async c=>{

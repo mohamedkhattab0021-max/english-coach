@@ -104,29 +104,42 @@ document.querySelectorAll('.tabbtn').forEach(btn=>{
     document.querySelectorAll('.tab-page').forEach(p=>p.classList.add('hidden'));
     document.getElementById(btn.dataset.tab).classList.remove('hidden');
     stopSpeak(); stopListen();
-    const v = document.getElementById('pron-video');
-    if (v) try{ v.pause(); }catch(e){}
+    ['pron-audio','phon-audio'].forEach(id=>{
+      const a = document.getElementById(id);
+      if (a) try{ a.pause(); }catch(e){}
+    });
   });
 });
 
-/* ================= قسم النطق ================= */
-SENTENCES.forEach((s,i)=>{ s.id = 'sent-' + String(i+1).padStart(3,'0'); });
-const pronState = {level:'all', idx:0, list:[], recording:false, hasVideo:false};
+/* ================= قسم النطق (الجمل) ================= */
+const pronState = {sec:'everyday', lvl:'kids', idx:0, list:[], recording:false, hasAudio:false};
+const SEC_MAP = {};
+SECTIONS.forEach(s=> SEC_MAP[s.id]=s);
 
 function buildPronChips(){
-  const levels = [['all','الكل'],['kids','أطفال 👶'],['beginner','مبتدئ'],['intermediate','متوسط'],['advanced','متقدم']];
-  const box = document.getElementById('pron-levels');
+  const box = document.getElementById('pron-sections');
   box.innerHTML = '';
-  levels.forEach(([id,name])=>{
+  SECTIONS.forEach(sec=>{
     const b = document.createElement('button');
-    b.className = 'chip' + (pronState.level===id?' active':'');
-    b.textContent = name;
-    b.onclick = ()=>{ pronState.level=id; buildPronChips(); buildPronList(); };
+    b.className = 'chip' + (pronState.sec===sec.id?' active':'');
+    b.textContent = sec.icon + ' ' + sec.title;
+    b.onclick = ()=>{ pronState.sec=sec.id; buildPronChips(); buildPronList(); };
     box.appendChild(b);
   });
+  const lv = document.getElementById('pron-levels');
+  lv.innerHTML = '';
+  if (pronState.sec==='everyday'){
+    [['kids','أطفال 👶'],['beginner','مبتدئ'],['intermediate','متوسط'],['advanced','متقدم']].forEach(([id,name])=>{
+      const b = document.createElement('button');
+      b.className = 'chip' + (pronState.lvl===id?' active':'');
+      b.textContent = name;
+      b.onclick = ()=>{ pronState.lvl=id; buildPronChips(); buildPronList(); };
+      lv.appendChild(b);
+    });
+  }
 }
 function filteredSentences(){
-  return SENTENCES.filter(s=> pronState.level==='all' || s.level===pronState.level);
+  return SENTENCES.filter(s=> s.sec===pronState.sec && (pronState.sec!=='everyday' || s.lvl===pronState.lvl));
 }
 function buildPronList(){
   const prog = store.get().pronDone || {};
@@ -138,8 +151,9 @@ function buildPronList(){
     const key = s.en;
     const card = document.createElement('div');
     card.className = 'card';
+    const tag = s.sec==='everyday' ? LEVEL_NAMES[s.lvl] : (SEC_MAP[s.sec]? SEC_MAP[s.sec].title : '');
     card.innerHTML = `<h3 class="en-sub" dir="ltr">${s.en}</h3>
-      <div class="sub">${s.ar} · ${LEVEL_NAMES[s.level]}</div>
+      <div class="sub">${s.ar} · ${tag}</div>
       ${prog[key] ? '<div class="done-mark">✔ اتقالت صح ('+prog[key]+'%)</div>' : ''}`;
     card.onclick = ()=> openPronPlayer(list, i);
     box.appendChild(card);
@@ -156,18 +170,18 @@ function renderPronSentence(){
   const box = document.getElementById('pron-sentence');
   box.innerHTML = normWordsKeepPunct(s.en).map(w=>`<span class="w">${w}</span>`).join(' ');
   document.getElementById('pron-translation').textContent = s.ar;
+  const tag = s.sec==='everyday' ? LEVEL_NAMES[s.lvl] : (SEC_MAP[s.sec]? SEC_MAP[s.sec].title : '');
   document.getElementById('pron-counter').textContent =
-    `جملة ${pronState.idx+1} من ${pronState.list.length} · ${LEVEL_NAMES[s.level]}`;
+    `جملة ${pronState.idx+1} من ${pronState.list.length} · ${tag}`;
   document.getElementById('pron-result').innerHTML = '';
   document.getElementById('pron-rec-status').textContent = '';
-  const v = document.getElementById('pron-video');
-  pronState.hasVideo = false;
-  v.style.display = 'none';
-  v.removeAttribute('src');
-  v.load();
-  v.onloadeddata = ()=>{ pronState.hasVideo = true; v.style.display = 'block'; };
-  v.onerror = ()=>{ pronState.hasVideo = false; v.style.display = 'none'; };
-  v.src = './' + s.id + '.mp4';
+  const a = document.getElementById('pron-audio');
+  pronState.hasAudio = false;
+  a.removeAttribute('src');
+  a.load();
+  a.onloadeddata = ()=>{ pronState.hasAudio = true; };
+  a.onerror = ()=>{ pronState.hasAudio = false; };
+  a.src = './audio/' + s.sec + '/' + s.id + '.mp3';
 }
 function normWordsKeepPunct(s){ return s.split(/\s+/).filter(Boolean); }
 
@@ -178,23 +192,23 @@ async function playSentence(rate){
   const eq = document.getElementById('pron-eq');
   eq.classList.add('on');
   const words = normWordsKeepPunct(s.en);
-  // لو فيه فيديو مدمج: شغّله ونوّر الكلمات على طول مدته
-  if (pronState.hasVideo){
+  // لو فيه صوت مدمج: شغّله ونوّر الكلمات على طول مدته (كاراوكي)
+  if (pronState.hasAudio){
     stopSpeak();
-    const v = document.getElementById('pron-video');
-    v.currentTime = 0;
-    v.playbackRate = rate >= 0.9 ? 1.0 : 0.6;
+    const a = document.getElementById('pron-audio');
+    a.currentTime = 0;
+    a.playbackRate = rate >= 0.9 ? 1.0 : 0.6;
     const iv = setInterval(()=>{
-      const dur = v.duration || 1;
-      const k = Math.min(words.length-1, Math.floor(words.length * v.currentTime / dur));
+      const dur = a.duration || 1;
+      const k = Math.min(words.length-1, Math.floor(words.length * a.currentTime / dur));
       spans.forEach((sp,i)=> sp.classList.toggle('said', i<=k));
-      if (v.ended || v.currentTime >= dur - 0.05){
+      if (a.ended || a.currentTime >= dur - 0.05){
         clearInterval(iv);
         spans.forEach(sp=>sp.classList.add('said'));
         eq.classList.remove('on');
       }
     }, 100);
-    try{ await v.play(); }catch(e){}
+    try{ await a.play(); }catch(e){}
     return;
   }
   // حساب بداية كل كلمة في النص
@@ -235,10 +249,95 @@ document.getElementById('pron-prev').onclick = ()=>{ if (pronState.idx>0){ pronS
 document.getElementById('pron-next').onclick = ()=>{ if (pronState.idx<pronState.list.length-1){ pronState.idx++; renderPronSentence(); } };
 document.getElementById('pron-close').onclick = ()=>{
   stopSpeak();
-  const v = document.getElementById('pron-video');
-  try{ v.pause(); }catch(e){}
+  const a = document.getElementById('pron-audio');
+  try{ a.pause(); }catch(e){}
   document.getElementById('pron-player').classList.add('hidden');
   buildPronList();
+};
+
+/* ================= قسم الصوتيات ================= */
+const phonState = {idx:0, hasAudio:false};
+
+function buildPhonGrid(){
+  const box = document.getElementById('phon-grid');
+  box.innerHTML = '';
+  PHONICS.forEach((p,i)=>{
+    const card = document.createElement('div');
+    card.className = 'phon-card';
+    card.innerHTML = `<div class="phon-big" dir="ltr">${p.letters}</div>
+      <div class="phon-ex" dir="ltr">${p.word}</div>
+      <div class="phon-ar">${p.wordAr}</div>`;
+    card.onclick = ()=> openPhonPlayer(i);
+    box.appendChild(card);
+  });
+}
+function openPhonPlayer(i){
+  phonState.idx = i;
+  document.getElementById('phon-player').classList.remove('hidden');
+  renderPhon();
+  document.getElementById('phon-player').scrollIntoView({behavior:'smooth'});
+}
+function renderPhon(){
+  const p = PHONICS[phonState.idx];
+  document.getElementById('phon-letters').textContent = p.letters;
+  document.getElementById('phon-word').textContent = p.word;
+  document.getElementById('phon-word-ar').textContent = p.wordAr + ' · ' + (phonState.idx+1) + ' من ' + PHONICS.length;
+  document.getElementById('phon-rec-status').textContent = '';
+  const a = document.getElementById('phon-audio');
+  phonState.hasAudio = false;
+  a.removeAttribute('src');
+  a.load();
+  a.onloadeddata = ()=>{ phonState.hasAudio = true; };
+  a.onerror = ()=>{ phonState.hasAudio = false; };
+  a.src = './audio/phonics/' + p.id + '.mp3';
+}
+async function playPhon(rate){
+  const p = PHONICS[phonState.idx];
+  if (phonState.hasAudio){
+    stopSpeak();
+    const a = document.getElementById('phon-audio');
+    a.currentTime = 0;
+    a.playbackRate = rate >= 0.9 ? 1.0 : 0.6;
+    try{ await a.play(); }catch(e){}
+    return;
+  }
+  await speak(p.letters + '. ' + p.word, {rate});
+}
+document.getElementById('phon-play').onclick = ()=> playPhon(0.95);
+document.getElementById('phon-slow').onclick = ()=> playPhon(0.55);
+document.getElementById('phon-close').onclick = ()=>{
+  stopSpeak();
+  const a = document.getElementById('phon-audio');
+  try{ a.pause(); }catch(e){}
+  document.getElementById('phon-player').classList.add('hidden');
+};
+document.getElementById('phon-rec').onclick = async ()=>{
+  if (!sttSupported()){
+    document.getElementById('phon-rec-status').textContent =
+      'التسجيل الصوتي مش مدعوم في المتصفح ده — جرّب كروم على أندرويد.';
+    return;
+  }
+  const p = PHONICS[phonState.idx];
+  const btn = document.getElementById('phon-rec');
+  const status = document.getElementById('phon-rec-status');
+  btn.classList.add('listening');
+  status.textContent = 'بتسمعك... قول "' + p.word + '" 🎤';
+  stopSpeak();
+  try{
+    const said = await listen();
+    btn.classList.remove('listening');
+    const res = alignWords(p.word, said);
+    if (res.score >= 60){
+      status.textContent = 'ممتاز! قلتها صح 👏 سمعتك بتقول: ' + said;
+    } else {
+      status.textContent = 'قريبة! سمعتك بتقول "' + said + '" — اسمعها تاني وكرر.';
+    }
+  }catch(e){
+    btn.classList.remove('listening');
+    status.textContent = (e && e.error==='not-allowed')
+      ? 'الميكروفون مرفوض — اسمح للميكروفون من إعدادات المتصفح وجرب تاني.'
+      : 'مسمعتش حاجة — حاول تاني في مكان هادي.';
+  }
 };
 
 document.getElementById('pron-rec').onclick = async ()=>{
@@ -746,6 +845,7 @@ document.getElementById('chat-mic').onclick = async function(){
 };
 
 /* ================= تشغيل ================= */
+buildPhonGrid();
 buildPronChips();
 buildPronList();
 buildGramList();

@@ -27,13 +27,42 @@
 
 <main id="main">
 
-  <!-- ============ قسم النطق ============ -->
-  <section id="tab-pron" class="tab-page">
+  <!-- ============ قسم الصوتيات ============ -->
+  <section id="tab-phon" class="tab-page">
     <div class="section-head">
-      <h2>🎬 فيديوهات النطق</h2>
-      <p>اتفرج على الفيديو، اسمع النطق الواضح، وبعدين سجّل صوتك والتطبيق هيصححلك كلمة كلمة.</p>
-      <p style="font-size:.75rem;margin-top:4px">📦 الفيديوهات موجودة جوه التطبيق وبتشتغل بدون نت. تسجيل صوتك بيحتاج نت على معظم الموبايلات (خدمة التعرف على الكلام بتاعة المتصفح).</p>
+      <h2>🔤 الصوتيات — أصوات الحروف</h2>
+      <p>اتعلم صوت كل حرف وكل تركيبة حروف، اسمع المثال، وبعدين قوله بنفسك والتطبيق هيسمعك.</p>
     </div>
+    <div id="phon-grid" class="phon-grid"></div>
+    <div id="phon-player" class="player hidden">
+      <div class="player-top">
+        <button id="phon-close" class="ghost-btn">✕ رجوع</button>
+      </div>
+      <div class="sentence-stage">
+        <audio id="phon-audio" preload="auto"></audio>
+        <div id="phon-letters" class="phon-letters" dir="ltr"></div>
+        <div id="phon-word" class="sentence-en" dir="ltr"></div>
+        <div id="phon-word-ar" class="sentence-ar"></div>
+      </div>
+      <div class="controls">
+        <button id="phon-play" class="big-btn">▶ اسمع</button>
+        <button id="phon-slow" class="mid-btn">🐢 بطيء</button>
+      </div>
+      <div class="record-box">
+        <button id="phon-rec" class="rec-btn">🎤 قول الكلمة</button>
+        <div id="phon-rec-status" class="rec-status"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ قسم النطق ============ -->
+  <section id="tab-pron" class="tab-page hidden">
+    <div class="section-head">
+      <h2>🎬 جمل النطق</h2>
+      <p>اختار القسم، اسمع الجملة بنطق واضح، وبعدين سجّل صوتك والتطبيق هيصححلك كلمة كلمة.</p>
+      <p style="font-size:.75rem;margin-top:4px">📦 الصوت موجود جوه التطبيق وبيشتغل بدون نت. تسجيل صوتك بيحتاج نت على معظم الموبايلات (خدمة التعرف على الكلام بتاعة المتصفح).</p>
+    </div>
+    <div id="pron-sections" class="chip-row"></div>
     <div id="pron-levels" class="chip-row"></div>
     <div id="pron-list" class="card-list"></div>
 
@@ -43,7 +72,7 @@
         <span id="pron-counter"></span>
       </div>
       <div class="sentence-stage">
-        <video id="pron-video" playsinline preload="auto" style="display:none"></video>
+        <audio id="pron-audio" preload="auto"></audio>
         <div id="pron-sentence" class="sentence-en" dir="ltr"></div>
         <div id="pron-translation" class="sentence-ar"></div>
         <div class="eq" id="pron-eq"><span></span><span></span><span></span><span></span><span></span></div>
@@ -110,7 +139,8 @@
 </main>
 
 <nav class="tabbar">
-  <button data-tab="tab-pron" class="tabbtn active">🎬<span>النطق</span></button>
+  <button data-tab="tab-phon" class="tabbtn active">🔤<span>صوتيات</span></button>
+  <button data-tab="tab-pron" class="tabbtn">🎬<span>جمل</span></button>
   <button data-tab="tab-gram" class="tabbtn">📚<span>جرامر</span></button>
   <button data-tab="tab-chat" class="tabbtn">🤖<span>محادثة</span></button>
 </nav>
