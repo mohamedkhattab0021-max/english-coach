@@ -1,0 +1,759 @@
+/* اتكلم English — منطق التطبيق كله: نطق + جرامر + محادثة */
+'use strict';
+
+/* ================= أدوات صوت عامة ================= */
+let VOICES = [];
+function loadVoices(){ VOICES = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+if (window.speechSynthesis){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+function pickVoice(){
+  if (!VOICES.length) loadVoices();
+  const pref = ['Google US English','Samantha','Microsoft Aria','en-US'];
+  let v = VOICES.find(v=>/google us english/i.test(v.name));
+  if (!v) v = VOICES.find(v=>v.lang==='en-US' && /female|aria|zira|samantha/i.test(v.name));
+  if (!v) v = VOICES.find(v=>v.lang==='en-US');
+  if (!v) v = VOICES.find(v=>v.lang && v.lang.startsWith('en'));
+  return v || null;
+}
+
+let CURRENT_UTTER = null;
+function speak(text, opts){
+  opts = opts || {};
+  return new Promise(resolve=>{
+    if (!window.speechSynthesis){ resolve(); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice(); if (v) u.voice = v;
+    u.lang = 'en-US';
+    u.rate = opts.rate || 0.95;
+    CURRENT_UTTER = u;
+    if (opts.onWord){
+      u.onboundary = e=>{
+        if (e.name === 'word' || e.charIndex !== undefined){ opts.onWord(e.charIndex); }
+      };
+    }
+    u.onend = ()=>{ if (opts.onend) opts.onend(); resolve(); };
+    u.onerror = ()=>{ resolve(); };
+    speechSynthesis.speak(u);
+  });
+}
+function stopSpeak(){ if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* التعرف على الصوت */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function sttSupported(){ return !!SR; }
+function listen(){
+  return new Promise((resolve, reject)=>{
+    if (!SR){ reject(new Error('stt-not-supported')); return; }
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    let done = false;
+    rec.onresult = e=>{
+      done = true;
+      resolve(e.results[0][0].transcript || '');
+    };
+    rec.onerror = e=>{ if (!done) reject(e); };
+    rec.onend = ()=>{ if (!done) reject(new Error('no-speech')); };
+    rec.start();
+    ACTIVE_REC = rec;
+  });
+}
+let ACTIVE_REC = null;
+function stopListen(){ if (ACTIVE_REC){ try{ACTIVE_REC.stop();}catch(e){} } }
+
+/* تطبيع الكلمات للمقارنة */
+function normWords(s){
+  return (s||'').toLowerCase()
+    .replace(/[.,!?;:'"()\-\u2013\u2014]/g,' ')
+    .replace(/\s+/g,' ').trim()
+    .split(' ').filter(Boolean);
+}
+/* محاذاة LCS: يرجع لكل كلمة في الهدف هل اتقالت صح ولا لا */
+function alignWords(target, said){
+  const t = normWords(target), u = normWords(said);
+  const n = t.length, m = u.length;
+  const dp = Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for (let i=n-1;i>=0;i--) for (let j=m-1;j>=0;j--){
+    dp[i][j] = t[i]===u[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  }
+  const tOk = new Array(n).fill(false);
+  let i=0,j=0;
+  while(i<n && j<m){
+    if (t[i]===u[j]){ tOk[i]=true; i++; j++; }
+    else if (dp[i+1][j] >= dp[i][j+1]) i++;
+    else j++;
+  }
+  const matched = tOk.filter(Boolean).length;
+  return {t, tOk, matched, score: n? Math.round(100*matched/n) : 0};
+}
+
+/* التقدم المحفوظ */
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem('ec_progress')||'{}'); }catch(e){ return {}; } },
+  set(o){ localStorage.setItem('ec_progress', JSON.stringify(o)); },
+  patch(k,v){ const o=store.get(); o[k]=Object.assign({}, o[k]||{}, v); store.set(o); }
+};
+
+/* ================= التبويبات ================= */
+document.querySelectorAll('.tabbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-page').forEach(p=>p.classList.add('hidden'));
+    document.getElementById(btn.dataset.tab).classList.remove('hidden');
+    stopSpeak(); stopListen();
+    const v = document.getElementById('pron-video');
+    if (v) try{ v.pause(); }catch(e){}
+  });
+});
+
+/* ================= قسم النطق ================= */
+SENTENCES.forEach((s,i)=>{ s.id = 'sent-' + String(i+1).padStart(3,'0'); });
+const pronState = {level:'all', idx:0, list:[], recording:false, hasVideo:false};
+
+function buildPronChips(){
+  const levels = [['all','الكل'],['kids','أطفال 👶'],['beginner','مبتدئ'],['intermediate','متوسط'],['advanced','متقدم']];
+  const box = document.getElementById('pron-levels');
+  box.innerHTML = '';
+  levels.forEach(([id,name])=>{
+    const b = document.createElement('button');
+    b.className = 'chip' + (pronState.level===id?' active':'');
+    b.textContent = name;
+    b.onclick = ()=>{ pronState.level=id; buildPronChips(); buildPronList(); };
+    box.appendChild(b);
+  });
+}
+function filteredSentences(){
+  return SENTENCES.filter(s=> pronState.level==='all' || s.level===pronState.level);
+}
+function buildPronList(){
+  const prog = store.get().pronDone || {};
+  const box = document.getElementById('pron-list');
+  box.innerHTML = '';
+  const list = filteredSentences();
+  if (!list.length){ box.innerHTML = '<p style="color:var(--muted)">مفيش جمل في المستوى ده.</p>'; return; }
+  list.forEach((s,i)=>{
+    const key = s.en;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h3 class="en-sub" dir="ltr">${s.en}</h3>
+      <div class="sub">${s.ar} · ${LEVEL_NAMES[s.level]}</div>
+      ${prog[key] ? '<div class="done-mark">✔ اتقالت صح ('+prog[key]+'%)</div>' : ''}`;
+    card.onclick = ()=> openPronPlayer(list, i);
+    box.appendChild(card);
+  });
+}
+function openPronPlayer(list, idx){
+  pronState.list = list; pronState.idx = idx;
+  document.getElementById('pron-player').classList.remove('hidden');
+  renderPronSentence();
+  document.getElementById('pron-player').scrollIntoView({behavior:'smooth'});
+}
+function renderPronSentence(){
+  const s = pronState.list[pronState.idx];
+  const box = document.getElementById('pron-sentence');
+  box.innerHTML = normWordsKeepPunct(s.en).map(w=>`<span class="w">${w}</span>`).join(' ');
+  document.getElementById('pron-translation').textContent = s.ar;
+  document.getElementById('pron-counter').textContent =
+    `جملة ${pronState.idx+1} من ${pronState.list.length} · ${LEVEL_NAMES[s.level]}`;
+  document.getElementById('pron-result').innerHTML = '';
+  document.getElementById('pron-rec-status').textContent = '';
+  const v = document.getElementById('pron-video');
+  pronState.hasVideo = false;
+  v.style.display = 'none';
+  v.removeAttribute('src');
+  v.load();
+  v.onloadeddata = ()=>{ pronState.hasVideo = true; v.style.display = 'block'; };
+  v.onerror = ()=>{ pronState.hasVideo = false; v.style.display = 'none'; };
+  v.src = './' + s.id + '.mp4';
+}
+function normWordsKeepPunct(s){ return s.split(/\s+/).filter(Boolean); }
+
+async function playSentence(rate){
+  const s = pronState.list[pronState.idx];
+  const spans = [...document.querySelectorAll('#pron-sentence .w')];
+  spans.forEach(sp=>sp.classList.remove('said'));
+  const eq = document.getElementById('pron-eq');
+  eq.classList.add('on');
+  const words = normWordsKeepPunct(s.en);
+  // لو فيه فيديو مدمج: شغّله ونوّر الكلمات على طول مدته
+  if (pronState.hasVideo){
+    stopSpeak();
+    const v = document.getElementById('pron-video');
+    v.currentTime = 0;
+    v.playbackRate = rate >= 0.9 ? 1.0 : 0.6;
+    const iv = setInterval(()=>{
+      const dur = v.duration || 1;
+      const k = Math.min(words.length-1, Math.floor(words.length * v.currentTime / dur));
+      spans.forEach((sp,i)=> sp.classList.toggle('said', i<=k));
+      if (v.ended || v.currentTime >= dur - 0.05){
+        clearInterval(iv);
+        spans.forEach(sp=>sp.classList.add('said'));
+        eq.classList.remove('on');
+      }
+    }, 100);
+    try{ await v.play(); }catch(e){}
+    return;
+  }
+  // حساب بداية كل كلمة في النص
+  const starts = []; let pos = 0;
+  words.forEach(w=>{ starts.push(s.en.indexOf(w, pos)); pos = s.en.indexOf(w, pos) + w.length; });
+  let fallbackTimer = null;
+  let usedBoundary = false;
+  const hiByChar = ci=>{
+    usedBoundary = true;
+    let k = 0;
+    for (let i=0;i<starts.length;i++){ if (starts[i] <= ci) k = i; }
+    spans.forEach((sp,i)=> sp.classList.toggle('said', i<=k));
+  };
+  const p = speak(s.en, {rate, onWord: hiByChar, onend:()=> eq.classList.remove('on')});
+  // fallback لو المتصفح مابيدعمش boundary: نور الكلمات بالتوقيت
+  setTimeout(()=>{
+    if (!usedBoundary){
+      const per = (s.en.length / (rate||1)) / 11 * 1000 / Math.max(words.length,1) / 12;
+      let k = 0;
+      fallbackTimer = setInterval(()=>{
+        spans.forEach((sp,i)=> sp.classList.toggle('said', i<=k));
+        k++;
+        if (k>=words.length){ clearInterval(fallbackTimer); }
+      }, Math.max(140, (1100/(rate||1))/2));
+      setTimeout(()=> clearInterval(fallbackTimer), 20000);
+    }
+  }, 700);
+  await p;
+  if (fallbackTimer) clearInterval(fallbackTimer);
+  spans.forEach(sp=>sp.classList.add('said'));
+  eq.classList.remove('on');
+}
+
+document.getElementById('pron-play').onclick = ()=> playSentence(0.95);
+document.getElementById('pron-slow').onclick = ()=> playSentence(0.55);
+document.getElementById('pron-repeat').onclick = ()=> playSentence(0.95);
+document.getElementById('pron-prev').onclick = ()=>{ if (pronState.idx>0){ pronState.idx--; renderPronSentence(); } };
+document.getElementById('pron-next').onclick = ()=>{ if (pronState.idx<pronState.list.length-1){ pronState.idx++; renderPronSentence(); } };
+document.getElementById('pron-close').onclick = ()=>{
+  stopSpeak();
+  const v = document.getElementById('pron-video');
+  try{ v.pause(); }catch(e){}
+  document.getElementById('pron-player').classList.add('hidden');
+  buildPronList();
+};
+
+document.getElementById('pron-rec').onclick = async ()=>{
+  if (!sttSupported()){
+    document.getElementById('pron-rec-status').textContent =
+      'التسجيل الصوتي مش مدعوم في المتصفح ده — جرّب كروم على أندرويد.';
+    return;
+  }
+  const btn = document.getElementById('pron-rec');
+  const status = document.getElementById('pron-rec-status');
+  const s = pronState.list[pronState.idx];
+  btn.classList.add('listening');
+  status.textContent = 'بتسمعك... اقول الجملة دلوقتي 🎤';
+  stopSpeak();
+  try{
+    const said = await listen();
+    btn.classList.remove('listening');
+    const res = alignWords(s.en, said);
+    const spans = [...document.querySelectorAll('#pron-sentence .w')];
+    // نطابق على الكلمات بدون علامات الترقيم
+    let wi = 0;
+    spans.forEach(sp=>{
+      const w = sp.textContent;
+      const clean = normWords(w).length ? normWords(w)[0] : w.toLowerCase();
+      let ok = false;
+      // إيجاد الكلمة في نتيجة المطابقة
+      if (res.t[wi] === clean){ ok = res.tOk[wi]; wi++; }
+      else { ok = res.tOk[Math.min(wi, res.tOk.length-1)] || false; wi++; }
+      sp.style.color = ok ? 'var(--right)' : 'var(--wrong)';
+    });
+    document.getElementById('pron-result').innerHTML =
+      `سمعتك بتقول: "<i>${escapeHtml(said)}</i>"<br>` +
+      `<span class="score-pill">النتيجة: ${res.score}% ${res.score>=85?'🏆':res.score>=60?'💪':'🔁'}</span>`;
+    if (res.score >= 85){
+      status.textContent = 'ممتاز! قلتها صح 👏';
+      store.patch('pronDone', {[s.en]: Math.max(res.score, (store.get().pronDone||{})[s.en]||0)});
+    } else if (res.score >= 60){
+      status.textContent = 'قريبة! الكلمات الحمرا محتاجة شغل — اسمع الجملة وكرر.';
+    } else {
+      status.textContent = 'تعال نحاول تاني — دوس 🐢 بطيء واسمعها ببطء وبعدين كرر.';
+    }
+  }catch(e){
+    btn.classList.remove('listening');
+    status.textContent = (e && e.error==='not-allowed')
+      ? 'الميكروفون مرفوض — اسمح للميكروفون من إعدادات المتصفح وجرب تاني.'
+      : 'مسمعتش حاجة — حاول تاني في مكان هادي.';
+  }
+};
+
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ================= قسم الجرامر ================= */
+function buildGramList(){
+  const prog = store.get().quiz || {};
+  const box = document.getElementById('gram-list');
+  box.innerHTML = '';
+  GRAMMAR_LESSONS.forEach(L=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    const q = prog[L.id];
+    card.innerHTML = `<h3>${L.title}</h3>
+      <div class="sub">${L.intro.slice(0,80)}...</div>
+      ${q!=null ? `<div class="done-mark">✔ نتيجة الامتحان: ${q}/${L.quiz.length}</div>` : ''}`;
+    card.onclick = ()=> openLesson(L);
+    box.appendChild(card);
+  });
+  document.getElementById('gram-lesson').classList.add('hidden');
+  box.classList.remove('hidden');
+}
+function openLesson(L){
+  document.getElementById('gram-list').classList.add('hidden');
+  const box = document.getElementById('gram-lesson');
+  box.classList.remove('hidden');
+  const imgHtml = `<img src="./img-${L.id}.png" alt="" style="width:100%;border-radius:14px;margin:10px 0" onerror="this.style.display='none'">`;
+  box.innerHTML = `
+    <button class="ghost-btn" id="gram-back">✕ رجوع للدروس</button>
+    <div class="lesson-body">
+      <h2 style="font-size:1.1rem">${L.title}</h2>
+      <button class="narr-btn" id="narr-btn">🔊 اسمع الشرح بالعربي</button>
+      ${imgHtml}
+      <p style="margin-top:6px">${L.intro}</p>
+      <h3>📌 القواعد</h3>
+      <ul>${L.rules.map(r=>`<li>${r}</li>`).join('')}</ul>
+      <h3>🗣️ أمثلة</h3>
+      <table class="ex-table">
+        ${L.examples.map(e=>`<tr><td class="en">${e.en}</td><td>${e.ar}</td></tr>`).join('')}
+      </table>
+      <h3>⚠️ أخطاء شائعة</h3>
+      ${L.mistakes.map(m=>`<div class="mistake">
+        <span class="wrong" dir="ltr">${m.wrong}</span> ←
+        <span class="right" dir="ltr">${m.right}</span>
+        <div style="color:var(--muted);margin-top:4px">${m.note}</div>
+      </div>`).join('')}
+      <h3>✏️ امتحان سريع</h3>
+      <div class="quiz" id="quiz-box"></div>
+    </div>`;
+  document.getElementById('gram-back').onclick = buildGramList;
+  const nb = document.getElementById('narr-btn');
+  let narrAudio = null;
+  nb.onclick = ()=>{
+    stopSpeak();
+    if (narrAudio){ narrAudio.pause(); narrAudio = null; nb.textContent = '🔊 اسمع الشرح بالعربي'; return; }
+    narrAudio = new Audio('./narr-' + L.id + '.mp3');
+    narrAudio.onended = ()=>{ nb.textContent = '🔊 اسمع الشرح بالعربي'; narrAudio = null; };
+    narrAudio.onerror = ()=>{
+      narrAudio = null; nb.textContent = '🔊 اسمع الشرح بالعربي';
+      const plain = L.intro + '. ' + L.rules.map(r=>stripTags(r)).join('. ');
+      speakAr(plain);
+    };
+    nb.textContent = '⏸ وقف الشرح';
+    narrAudio.play().catch(()=>{});
+  };
+  box.scrollIntoView({behavior:'smooth'});
+  runQuiz(L, document.getElementById('quiz-box'));
+}
+function runQuiz(L, box){
+  let i = 0, score = 0;
+  function renderQ(){
+    if (i >= L.quiz.length){
+      box.innerHTML = `<div class="quiz-result">
+        <div style="font-size:2rem">${score===L.quiz.length?'🏆':score>=L.quiz.length/2?'💪':'📖'}</div>
+        <p>نتيجتك: <b>${score} من ${L.quiz.length}</b></p>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:6px">
+          ${score===L.quiz.length?'ممتاز! الدرس ده تمام ✅':'راجع الشرح فوق وجرب تاني في أي وقت.'}</p>
+        <button class="mid-btn" id="quiz-retry">🔁 إعادة الامتحان</button>
+      </div>`;
+      store.patch('quiz', {[L.id]: score});
+      document.getElementById('quiz-retry').onclick = ()=>{ i=0; score=0; renderQ(); };
+      return;
+    }
+    const q = L.quiz[i];
+    box.innerHTML = `<div class="q">سؤال ${i+1} من ${L.quiz.length}: ${q.q}
+        <span class="en">${q.en}</span></div>
+      <div class="progress-line"><div style="width:${100*i/L.quiz.length}%"></div></div>`;
+    q.opts.forEach((opt,oi)=>{
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.textContent = opt;
+      b.onclick = ()=>{
+        [...box.querySelectorAll('.opt')].forEach(x=>x.disabled=true);
+        if (oi === q.a){ b.classList.add('correct'); score++; }
+        else { b.classList.add('wrong'); [...box.querySelectorAll('.opt')][q.a].classList.add('correct'); }
+        const ex = document.createElement('div');
+        ex.className = 'explain';
+        ex.innerHTML = '💡 ' + q.ex;
+        box.appendChild(ex);
+        const nb = document.createElement('button');
+        nb.className = 'big-btn';
+        nb.style.marginTop = '10px';
+        nb.textContent = (i+1<L.quiz.length) ? 'السؤال اللي بعده' : 'شوف النتيجة';
+        nb.onclick = ()=>{ i++; renderQ(); };
+        box.appendChild(nb);
+      };
+      box.appendChild(b);
+    });
+  }
+  renderQ();
+}
+
+/* ================= قسم المحادثة ================= */
+const chatState = {
+  level: localStorage.getItem('ec_level') || 'beginner',
+  mode: 'scenario',
+  scenario: null, step: 0, reprompts: 0, rightCount: 0,
+  openIdx: 0,
+  drill: null,
+  aiHistory: [],
+};
+document.getElementById('chat-level').value = chatState.level;
+
+const MODES = [
+  ['scenario','🎭 سيناريو'],
+  ['open','💬 أسئلة مفتوحة'],
+  ['drill','🔁 تمرين تكرار'],
+  ['ai','✨ AI حر (اختياري)'],
+];
+function aiAvailable(){
+  return !!(window.APP_CONFIG && APP_CONFIG.GEMINI_API_KEY);
+}
+function buildModeSelect(){
+  const sel = document.getElementById('chat-mode');
+  sel.innerHTML = '';
+  MODES.forEach(([id,name])=>{
+    if (id==='ai' && !aiAvailable()) return;
+    const o = document.createElement('option');
+    o.value = id; o.textContent = name;
+    sel.appendChild(o);
+  });
+  sel.value = chatState.mode;
+}
+function updateEngineBadge(){
+  const b = document.getElementById('engine-badge');
+  const m = chatState.mode;
+  b.textContent = m==='ai' ? 'يعمل بـ Gemini (مجاني — له حد يومي)' : 'يعمل بدون إنترنت ✔';
+}
+function updateAiNote(){
+  const n = document.getElementById('ai-note');
+  n.innerHTML =
+    'السيناريوهات والأسئلة المفتوحة وتمرين التكرار شغالة بمحرك مدمج في التطبيق — ببلاش ومفتوحة بلا حدود. ' +
+    'بصراحة: فهم صوتك (تحويل الكلام لنص) بيعمله المتصفح، وعلى معظم الموبايلات ده بيحتاج نت — باقي التطبيق كله يشتغل بدون نت. ' +
+    (aiAvailable()
+      ? 'وضع "AI حر" بيستخدم خدمة جوجل المجانية (فيها حد استخدام يومي، ولو خلص رجّع للأوضاع التانية). '
+      : '') +
+    'التعرف على صوتك بيتم على الموبايل عن طريق المتصفح وبيحتاج إذن الميكروفون.';
+}
+
+document.getElementById('chat-level').onchange = e=>{
+  chatState.level = e.target.value;
+  localStorage.setItem('ec_level', chatState.level);
+  startChatMode();
+};
+document.getElementById('chat-mode').onchange = e=>{
+  chatState.mode = e.target.value;
+  startChatMode();
+};
+document.getElementById('chat-new').onclick = ()=> startChatMode();
+
+function chatLog(){ return document.getElementById('chat-log'); }
+function scrollChat(){ const l = chatLog(); l.scrollTop = l.scrollHeight; }
+function addMsg(cls, htmlEn, htmlAr, speakable){
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  let inner = '';
+  if (htmlEn) inner += `<span class="en">${htmlEn}</span>`;
+  if (htmlAr) inner += `<span class="ar-note">${htmlAr}</span>`;
+  d.innerHTML = inner;
+  if (speakable && htmlEn){
+    const sb = document.createElement('button');
+    sb.className = 'speak-mini';
+    sb.textContent = '🔊';
+    sb.title = 'اسمعها';
+    sb.onclick = ()=> speak(stripTags(htmlEn), {rate: chatState.level==='beginner'?0.8:0.95});
+    d.appendChild(sb);
+  }
+  chatLog().appendChild(d);
+  scrollChat();
+  return d;
+}
+function stripTags(h){ const t=document.createElement('div'); t.innerHTML=h; return t.textContent; }
+function speakAr(text){
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ar-EG';
+  const v = VOICES.find(v=>v.lang && v.lang.startsWith('ar'));
+  if (v) u.voice = v;
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+function aiSay(en, ar){
+  addMsg('ai', escapeHtml(en), ar? escapeHtml(ar):null, true);
+  speak(en, {rate: chatState.level==='beginner'?0.8:0.95});
+}
+function userSay(text){ addMsg('user', escapeHtml(text)); }
+function showCorrections(text){
+  const notes = [];
+  for (const r of CORRECTION_RULES){
+    if (r.re.test(text)){ notes.push({fix: text.replace(r.re, r.fix), note: r.note}); }
+  }
+  if (!notes.length) return false;
+  const best = notes[notes.length-1];
+  addMsg('correction',
+    `✏️ الأصح: ${escapeHtml(best.fix)}`,
+    best.note + (notes.length>1?` (وفيه ${notes.length-1} ملاحظة تانية)`:''),
+    true);
+  speak(best.fix.replace(/<[^>]*>/g,''), {rate:0.8});
+  return true;
+}
+
+/* --- بدء الوضع الحالي --- */
+function startChatMode(){
+  stopSpeak(); stopListen();
+  chatLog().innerHTML = '';
+  chatState.scenario = null; chatState.step = 0; chatState.reprompts = 0;
+  chatState.rightCount = 0; chatState.drill = null; chatState.aiHistory = [];
+  updateEngineBadge(); updateAiNote();
+  const m = chatState.mode;
+  if (m==='scenario') showScenarioPicker();
+  else if (m==='open') startOpenTalk();
+  else if (m==='drill') nextDrillSentence();
+  else if (m==='ai') startAiChat();
+}
+function showScenarioPicker(){
+  addMsg('ai', 'اختار سيناريو وابدأ اتكلم! 👇', 'هقولك جملة، وجاوب عليها بصوتك أو بالكتابة، وهصححلك أي غلطة.');
+  const list = CONVO_SCENARIOS[chatState.level];
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:4px';
+  list.forEach(sc=>{
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = `${sc.icon} ${sc.title}`;
+    b.onclick = ()=>{ wrap.remove(); startScenario(sc); };
+    wrap.appendChild(b);
+  });
+  chatLog().appendChild(wrap);
+  scrollChat();
+}
+function startScenario(sc){
+  chatState.scenario = sc; chatState.step = 0; chatState.reprompts = 0; chatState.rightCount = 0;
+  addMsg('ai', `${sc.icon} سيناريو: ${escapeHtml(sc.title)}`, `${sc.steps.length} جمل — يلا نبدأ!`);
+  askScenarioStep();
+}
+function askScenarioStep(){
+  const sc = chatState.scenario;
+  const st = sc.steps[chatState.step];
+  const bar = document.createElement('div');
+  bar.className = 'progress-line';
+  bar.innerHTML = `<div style="width:${100*chatState.step/sc.steps.length}%"></div>`;
+  chatLog().appendChild(bar);
+  aiSay(st.ai, '💡 ' + st.hint);
+}
+function handleScenarioAnswer(text){
+  const sc = chatState.scenario;
+  const st = sc.steps[chatState.step];
+  const corrected = showCorrections(text);
+  const low = ' ' + text.toLowerCase() + ' ';
+  const ok = st.expect.some(k=> low.includes(k.toLowerCase()));
+  if (ok || corrected){
+    chatState.rightCount++;
+    chatState.step++;
+    chatState.reprompts = 0;
+    if (chatState.step >= sc.steps.length){
+      const pct = Math.round(100*chatState.rightCount/sc.steps.length);
+      setTimeout(()=>{
+        aiSay('Great job! Scenario complete.',
+          `خلصت السيناريو! 🎉 جاوبت صح في ${chatState.rightCount} من ${sc.steps.length} (${pct}%). ` +
+          (pct>=80?'أداء ممتاز!':'كويس — جربه تاني عشان تثبت أكتر.'));
+        showScenarioPicker();
+      }, 900);
+    } else {
+      setTimeout(askScenarioStep, 900);
+    }
+  } else {
+    chatState.reprompts++;
+    if (chatState.reprompts >= 2){
+      addMsg('ai', escapeHtml(st.ai), '💡 مثال لإجابة ممكنة: ' + escapeHtml(exampleFromHint(st.hint)) + ' — قولها وخلينا نكمل.');
+      chatState.rightCount++;
+      chatState.step++;
+      chatState.reprompts = 0;
+      if (chatState.step < sc.steps.length) setTimeout(askScenarioStep, 1600);
+      else setTimeout(()=>{ aiSay('Scenario complete!','خلصنا! جرب سيناريو تاني 👇'); showScenarioPicker(); }, 1600);
+    } else {
+      addMsg('ai', 'حاول تاني 🙂', '💡 ' + st.hint);
+    }
+  }
+}
+function exampleFromHint(hint){
+  const parts = hint.split(':');
+  return parts.length>1 ? parts[1].trim() : hint.replace('قول','').trim();
+}
+
+/* --- أسئلة مفتوحة --- */
+function startOpenTalk(){
+  const bank = OPEN_QUESTIONS[chatState.level];
+  chatState.openIdx = Math.floor(Math.random()*bank.length);
+  addMsg('ai', 'هسألك أسئلة ونتكلم، وأنا هصححلك أي غلطة إنجليزي في كلامك ✏️', 'جاوب بأي طريقة — المهم تتكلم!');
+  setTimeout(()=> aiSay(bank[chatState.openIdx], 'جاوب بالإنجليزي — بصوتك أو كتابة'), 700);
+}
+const ACK = ['Nice!','I see!','Interesting!','Good answer!','Great!','That sounds good!'];
+function handleOpenAnswer(text){
+  showCorrections(text);
+  const bank = OPEN_QUESTIONS[chatState.level];
+  chatState.openIdx = (chatState.openIdx+1) % bank.length;
+  const ack = ACK[Math.floor(Math.random()*ACK.length)];
+  setTimeout(()=> aiSay(ack + ' ' + bank[chatState.openIdx], 'كمّل — جاوب بالإنجليزي'), 900);
+}
+
+/* --- تمرين التكرار --- */
+function nextDrillSentence(){
+  const pool = SENTENCES.filter(s=>s.level===chatState.level);
+  const s = pool[Math.floor(Math.random()*pool.length)];
+  chatState.drill = {s, tries:0};
+  addMsg('ai', 'اسمع الجملة دي وكررها ورايا 🔁', s.ar, false);
+  setTimeout(()=>{
+    addMsg('ai', escapeHtml(s.en), 'دوس 🎤 وقولها', true);
+    speak(s.en, {rate:0.85});
+  }, 600);
+}
+function handleDrillAnswer(text){
+  const d = chatState.drill;
+  if (!d){ return; }
+  const res = alignWords(d.s.en, text);
+  d.tries++;
+  const wrongWords = res.t.filter((w,i)=>!res.tOk[i]);
+  if (res.score >= 85){
+    addMsg('correction', `النتيجة: ${res.score}% 🏆`, 'ممتاز! قلتها صح.');
+    store.patch('pronDone', {[d.s.en]: res.score});
+    setTimeout(nextDrillSentence, 900);
+  } else if (d.tries >= 3){
+    addMsg('correction', `النتيجة: ${res.score}%`, 'خد وقتك — الجملة الصح هي:');
+    addMsg('ai', escapeHtml(d.s.en), wrongWords.length?('ركز في: '+wrongWords.join('، ')):'', true);
+    speak(d.s.en, {rate:0.7});
+    setTimeout(nextDrillSentence, 2200);
+  } else {
+    addMsg('correction', `النتيجة: ${res.score}%`,
+      (wrongWords.length?('الكلمات اللي محتاجة شغل: '+wrongWords.join('، ')):'') + ' — اسمعها تاني وكرر (محاولة '+(d.tries+1)+' من 3)');
+    speak(d.s.en, {rate:0.7});
+  }
+}
+
+/* --- AI حر (Gemini اختياري) --- */
+function startAiChat(){
+  chatState.aiHistory = [];
+  const helloByLevel = {
+    beginner: "Hello! I am your English coach. What is your name?",
+    intermediate: "Hi! I'm your English coach. How is your day going?",
+    advanced: "Hello! I'm your English coach. What's on your mind today?",
+  };
+  addMsg('ai', escapeHtml(helloByLevel[chatState.level]), '✨ محادثة حرة — اتكلم في أي موضوع، وهصححلك وهسألك أسئلة على مستواك.', true);
+  speak(helloByLevel[chatState.level], {rate: chatState.level==='beginner'?0.8:0.95});
+}
+async function geminiReply(userText){
+  const levelDesc = {beginner:'a total beginner (use very simple short sentences, A1 level)',
+    intermediate:'an intermediate learner (B1 level, clear everyday English)',
+    advanced:'an advanced learner (C1 level, natural rich English)'}[chatState.level];
+  const sys = `You are a friendly English tutor for an Egyptian Arabic speaker who is ${levelDesc}.
+Have a real conversation: reply in English, ask ONE follow-up question, and keep it short (1-3 sentences).
+ALSO correct the learner's English if there is any mistake.
+Answer in EXACTLY this format (4 lines, no extra text):
+CORRECTION: <the learner's sentence corrected, or NONE>
+NOTE_AR: <very short Egyptian Arabic explanation of the mistake, or NONE>
+REPLY: <your English reply with a follow-up question>
+AR_HINT: <one short Egyptian Arabic line explaining any hard word in your reply, or NONE>`;
+  const contents = chatState.aiHistory.concat([{role:'user', parts:[{text:userText}]}]);
+  const body = {
+    systemInstruction: {parts:[{text:sys}]},
+    contents,
+    generationConfig: {temperature:0.7, maxOutputTokens:300},
+  };
+  const url = APP_CONFIG.GEMINI_URL + APP_CONFIG.GEMINI_MODEL + ':generateContent?key=' + APP_CONFIG.GEMINI_API_KEY;
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if (!r.ok) throw new Error('gemini-'+r.status);
+  const j = await r.json();
+  const txt = (((j.candidates||[])[0]||{}).content||{}).parts?.map(p=>p.text).join('\n') || '';
+  chatState.aiHistory.push({role:'user', parts:[{text:userText}]}, {role:'model', parts:[{text:txt}]});
+  if (chatState.aiHistory.length > 14) chatState.aiHistory = chatState.aiHistory.slice(-14);
+  return txt;
+}
+function parseGemini(txt){
+  const g = k=>{
+    const m = txt.match(new RegExp('^'+k+':\\s*(.*)$','mi'));
+    return m ? m[1].trim() : null;
+  };
+  const correction = g('CORRECTION'), note = g('NOTE_AR'), reply = g('REPLY'), hint = g('AR_HINT');
+  if (reply === null) return {raw: txt};
+  return {correction, note, reply, hint};
+}
+async function handleAiAnswer(text){
+  const typing = addMsg('ai typing', '…', 'بيفكر');
+  try{
+    const txt = await geminiReply(text);
+    typing.remove();
+    const p = parseGemini(txt);
+    if (p.raw){
+      addMsg('ai', escapeHtml(p.raw), null, true);
+      speak(p.raw, {rate:0.95});
+      return;
+    }
+    if (p.correction && p.correction !== 'NONE'){
+      addMsg('correction', '✏️ الأصح: ' + escapeHtml(p.correction), (p.note && p.note!=='NONE') ? escapeHtml(p.note) : null, true);
+    }
+    addMsg('ai', escapeHtml(p.reply), (p.hint && p.hint!=='NONE') ? escapeHtml(p.hint) : null, true);
+    speak(p.reply, {rate: chatState.level==='beginner'?0.8:0.95});
+  }catch(e){
+    typing.remove();
+    addMsg('ai', 'حد الاستخدام المجاني خلص أو النت فصل 😅', 'غيّر الوضع لـ سيناريو أو أسئلة مفتوحة — دول شغالين بلا حدود وبدون نت.');
+  }
+}
+
+/* --- إدخال المحادثة --- */
+function handleUserText(text){
+  if (!text.trim()) return;
+  userSay(text.trim());
+  const m = chatState.mode;
+  if (m==='scenario'){ if (chatState.scenario) handleScenarioAnswer(text); else addMsg('ai','اختار سيناريو الأول 👆'); }
+  else if (m==='open') handleOpenAnswer(text);
+  else if (m==='drill') handleDrillAnswer(text);
+  else if (m==='ai') handleAiAnswer(text);
+}
+document.getElementById('chat-send').onclick = ()=>{
+  const inp = document.getElementById('chat-text');
+  handleUserText(inp.value);
+  inp.value = '';
+};
+document.getElementById('chat-text').addEventListener('keydown', e=>{
+  if (e.key === 'Enter'){ handleUserText(e.target.value); e.target.value=''; }
+});
+document.getElementById('chat-mic').onclick = async function(){
+  if (!sttSupported()){
+    addMsg('ai','المتصفح ده مابيدعمش التعرف على الصوت — جرّب كروم على أندرويد. تقدر تكتب بدل ما تتكلم.');
+    return;
+  }
+  const btn = this;
+  btn.classList.add('listening');
+  stopSpeak();
+  try{
+    const said = await listen();
+    btn.classList.remove('listening');
+    if (said) handleUserText(said);
+  }catch(e){
+    btn.classList.remove('listening');
+    if (e && e.error === 'not-allowed') addMsg('ai','الميكروفون مرفوض — اسمح بيه من إعدادات المتصفح وجرب تاني.');
+    else addMsg('ai','مسمعتش حاجة — حاول تاني في مكان هادي 🎤');
+  }
+};
+
+/* ================= تشغيل ================= */
+buildPronChips();
+buildPronList();
+buildGramList();
+buildModeSelect();
+updateEngineBadge();
+updateAiNote();
+startChatMode();
+
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
