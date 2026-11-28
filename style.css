@@ -217,3 +217,4 @@ button,.tabbtn,.chip,.card,.big-btn,.mid-btn,.rec-btn,.ghost-btn,.phon-card{-web
 #pron-list .card.playing{outline:3px solid var(--accent,#ffd166);background:#fff8e6}
 .practice-btn{position:absolute;top:10px;right:10px;border:2px solid #2ec4b6;background:#fff;color:#1a8f84;border-radius:999px;padding:4px 10px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 .ver{display:inline-block;font-size:.7rem;opacity:.7;background:rgba(255,255,255,.55);border-radius:8px;padding:0 6px;margin-inline-start:4px;direction:ltr}
+.grp-label{flex-basis:100%;width:100%;text-align:center;font-size:.8rem;color:var(--muted,#888);margin:6px 0 0}

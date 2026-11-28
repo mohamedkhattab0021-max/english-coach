@@ -1,6 +1,6 @@
-const CACHE = 'etkalem-v6';
+const CACHE = 'etkalem-v7';
 const CORE = [
-  './', './index.html', './style.css', './app.js', './data.js', './config.js',
+  './', './index.html', './style.css', './app.js', './data.js', './scenarios.js', './sentences-extra.js', './config.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
 ];
 self.addEventListener('install', e=>{

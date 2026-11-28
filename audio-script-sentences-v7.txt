@@ -1,0 +1,408 @@
+sent-1361	We need to check the soil before we build.	civil
+sent-1362	The foundation must be strong and deep.	civil
+sent-1363	How thick should this concrete slab be?	civil
+sent-1364	Please send me the structural drawings.	civil
+sent-1365	The columns carry the weight of the building.	civil
+sent-1366	We will pour the concrete tomorrow morning.	civil
+sent-1367	The steel bars are not placed correctly.	civil
+sent-1368	The engineer will inspect the site on Monday.	civil
+sent-1369	This wall is a load-bearing wall.	civil
+sent-1370	What is the total cost of the project?	civil
+sent-1371	The bridge design follows the safety codes.	civil
+sent-1372	We must finish the structure before winter.	civil
+sent-1373	The engine is overheating again.	mech
+sent-1374	We need to replace the worn bearings.	mech
+sent-1375	Please check the oil pressure.	mech
+sent-1376	This pump moves two hundred liters per minute.	mech
+sent-1377	The machine must be lubricated every week.	mech
+sent-1378	Turn off the power before maintenance.	mech
+sent-1379	The gear ratio is too high for this load.	mech
+sent-1380	We are testing the new cooling system.	mech
+sent-1381	The valve is leaking and needs a new seal.	mech
+sent-1382	Can you read the technical drawing for me?	mech
+sent-1383	The welding must be done by a certified worker.	mech
+sent-1384	Our goal is to reduce vibration and noise.	mech
+sent-1385	Please turn off the main breaker first.	elec
+sent-1386	The cable is too thin for this current.	elec
+sent-1387	We need a three-phase power supply.	elec
+sent-1388	The transformer is making a strange noise.	elec
+sent-1389	Always wear insulated gloves when working.	elec
+sent-1390	This circuit has a short circuit.	elec
+sent-1391	The voltage drops when the motor starts.	elec
+sent-1392	Please test the grounding system.	elec
+sent-1393	We installed a backup generator.	elec
+sent-1394	The electricity bill is higher this month.	elec
+sent-1395	Let me check the wiring diagram.	elec
+sent-1396	The control panel needs a new relay.	elec
+sent-1397	How long have you had these symptoms?	doctor
+sent-1398	Please lie down and relax.	doctor
+sent-1399	I am going to check your blood pressure.	doctor
+sent-1400	Take a deep breath and hold it.	doctor
+sent-1401	Your blood test results are normal.	doctor
+sent-1402	We need to do an X-ray to be sure.	doctor
+sent-1403	You must take this antibiotic for a week.	doctor
+sent-1404	Do you have any chronic diseases?	doctor
+sent-1405	The patient needs surgery as soon as possible.	doctor
+sent-1406	Please sign the consent form before the operation.	doctor
+sent-1407	Visiting hours start at four o'clock.	doctor
+sent-1408	I will see you again in two weeks.	doctor
+sent-1409	It is time to take your medicine.	nurse
+sent-1410	I will change your bandage now.	nurse
+sent-1411	Your temperature is a little high.	nurse
+sent-1412	This injection will not hurt much.	nurse
+sent-1413	Please roll up your sleeve.	nurse
+sent-1414	Do you need help to get out of bed?	nurse
+sent-1415	Take two tablets after every meal.	nurse
+sent-1416	This medicine is only available with a prescription.	nurse
+sent-1417	Keep this medicine in a cool and dry place.	nurse
+sent-1418	Do not take it on an empty stomach.	nurse
+sent-1419	The doctor will see you in a few minutes.	nurse
+sent-1420	Press the red button if you need anything.	nurse
+sent-1421	I need to measure the wood first.	carp
+sent-1422	This board is too long, I will cut it.	carp
+sent-1423	Please pass me the hammer and the nails.	carp
+sent-1424	The wood must be dry before we paint it.	carp
+sent-1425	We use sandpaper to make the surface smooth.	carp
+sent-1426	This table is made of solid oak.	carp
+sent-1427	The door does not close properly.	carp
+sent-1428	I will fix the hinges today.	carp
+sent-1429	Do you want a wooden or a metal handle?	carp
+sent-1430	The cabinet needs two shelves.	carp
+sent-1431	Wear safety glasses when you use the saw.	carp
+sent-1432	The glue will dry in one hour.	carp
+sent-1433	The pipe under the sink is leaking.	plumb
+sent-1434	I need to turn off the main water valve.	plumb
+sent-1435	The toilet is blocked.	plumb
+sent-1436	We will replace the old tap with a new one.	plumb
+sent-1437	The water pressure is very low.	plumb
+sent-1438	The water heater is not working.	plumb
+sent-1439	This part is made of plastic, not metal.	plumb
+sent-1440	Please bring me the pipe wrench.	plumb
+sent-1441	There is a bad smell coming from the drain.	plumb
+sent-1442	I will check the pipes behind the wall.	plumb
+sent-1443	It will take about two hours to fix.	plumb
+sent-1444	You should clean the filter every month.	plumb
+sent-1445	I would like to speak with a lawyer.	law
+sent-1446	Please read the contract carefully before signing.	law
+sent-1447	This clause is not clear to me.	law
+sent-1448	The court date is next month.	law
+sent-1449	We have strong evidence in this case.	law
+sent-1450	The judge will announce the decision soon.	law
+sent-1451	You have the right to remain silent.	law
+sent-1452	The agreement is legally binding.	law
+sent-1453	We can settle this matter outside the court.	law
+sent-1454	Please bring all the original documents.	law
+sent-1455	The other party broke the contract.	law
+sent-1456	My fee depends on the type of case.	law
+sent-1457	Good morning, everyone. Please take a seat.	teach
+sent-1458	Open your books to page ten.	teach
+sent-1459	Who can answer this question?	teach
+sent-1460	Please listen carefully and do not talk.	teach
+sent-1461	Raise your hand if you have a question.	teach
+sent-1462	Your homework is due tomorrow.	teach
+sent-1463	You did a great job today.	teach
+sent-1464	Let us work in groups of four.	teach
+sent-1465	The exam will cover the first three units.	teach
+sent-1466	Please write your name at the top of the paper.	teach
+sent-1467	I will explain it again with an example.	teach
+sent-1468	Class is over. See you on Sunday.	teach
+sent-1469	Have you tried restarting your computer?	it
+sent-1470	The network is down in the whole building.	it
+sent-1471	I will reset your password now.	it
+sent-1472	Please update the software to the latest version.	it
+sent-1473	The server needs more memory.	it
+sent-1474	We take a backup every night.	it
+sent-1475	Your account was locked for security reasons.	it
+sent-1476	The router is not sending a signal.	it
+sent-1477	Install an antivirus on all devices.	it
+sent-1478	I will connect to your computer remotely.	it
+sent-1479	Please send me a screenshot of the error.	it
+sent-1480	The problem is fixed. Please try again.	it
+sent-1481	Everyone must wear a helmet on the site.	build
+sent-1482	The scaffolding is not safe enough.	build
+sent-1483	We will start the excavation on Sunday.	build
+sent-1484	How many workers do we need for this job?	build
+sent-1485	The cement truck is on its way.	build
+sent-1486	We should finish the walls by the end of the month.	build
+sent-1487	The plastering needs two more days.	build
+sent-1488	Please follow the safety instructions.	build
+sent-1489	The materials arrived this morning.	build
+sent-1490	The inspector will approve the work tomorrow.	build
+sent-1491	We are behind schedule because of the rain.	build
+sent-1492	Please keep the site clean and tidy.	build
+sent-1493	Chop the onions into small pieces.	chef
+sent-1494	The oil is hot, add the meat now.	chef
+sent-1495	Cook it on low heat for twenty minutes.	chef
+sent-1496	Do not forget to add salt and pepper.	chef
+sent-1497	The soup needs a little more flavor.	chef
+sent-1498	Please wash the vegetables well.	chef
+sent-1499	We need to keep the kitchen very clean.	chef
+sent-1500	The oven must be at one hundred eighty degrees.	chef
+sent-1501	Table five is waiting for their order.	chef
+sent-1502	This dish is ready to serve.	chef
+sent-1503	Keep the fish in the refrigerator.	chef
+sent-1504	The dessert is made with fresh cream.	chef
+sent-1505	Please fasten your seat belt.	drive
+sent-1506	I will take the main road to avoid traffic.	drive
+sent-1507	We are running out of fuel.	drive
+sent-1508	Turn right at the next traffic light.	drive
+sent-1509	The speed limit here is eighty.	drive
+sent-1510	Do you have your driving license with you?	drive
+sent-1511	The tire is flat. We need to change it.	drive
+sent-1512	I will deliver the package before noon.	drive
+sent-1513	What is the delivery address, please?	drive
+sent-1514	Please wait here, I will be back soon.	drive
+sent-1515	The car needs an oil change every ten thousand kilometers.	drive
+sent-1516	Drive carefully, the road is wet.	drive
+sent-1517	How can I help you find the right product?	sales
+sent-1518	This model is our best seller.	sales
+sent-1519	We offer a one-year warranty.	sales
+sent-1520	I can give you a ten percent discount today.	sales
+sent-1521	Would you like to see another color?	sales
+sent-1522	Let me show you how it works.	sales
+sent-1523	Our offer is valid until the end of the week.	sales
+sent-1524	Can I send you a price quotation by email?	sales
+sent-1525	We have reached our monthly sales target.	sales
+sent-1526	Thank you for your business. We appreciate it.	sales
+sent-1527	I will follow up with you next week.	sales
+sent-1528	Our customers are very satisfied with the service.	sales
+sent-1529	Thank you for calling. How may I help you?	cs
+sent-1530	I am sorry for the inconvenience.	cs
+sent-1531	Could you give me your order number, please?	cs
+sent-1532	Please hold the line for a moment.	cs
+sent-1533	I understand your concern completely.	cs
+sent-1534	We will solve this problem as soon as possible.	cs
+sent-1535	Your refund will arrive within five working days.	cs
+sent-1536	Is there anything else I can help you with?	cs
+sent-1537	I will transfer you to the right department.	cs
+sent-1538	We will call you back within one hour.	cs
+sent-1539	Your complaint has been recorded.	cs
+sent-1540	Thank you for your patience.	cs
+sent-1541	Welcome to our hotel. How may I help you?	hotel
+sent-1542	Do you have a reservation with us?	hotel
+sent-1543	Your room is on the third floor.	hotel
+sent-1544	Breakfast is served from seven to ten.	hotel
+sent-1545	Check-out time is twelve o'clock.	hotel
+sent-1546	Would you like a wake-up call?	hotel
+sent-1547	The Wi-Fi password is on this card.	hotel
+sent-1548	Housekeeping will clean your room now.	hotel
+sent-1549	We can arrange a taxi for you.	hotel
+sent-1550	Is the room quiet and comfortable?	hotel
+sent-1551	The swimming pool is open until nine.	hotel
+sent-1552	We hope you enjoyed your stay.	hotel
+sent-1553	The car makes a strange noise when I brake.	auto
+sent-1554	I will check the engine and the brakes.	auto
+sent-1555	The battery is dead and needs replacement.	auto
+sent-1556	We need to change the air filter.	auto
+sent-1557	How long will the repair take?	auto
+sent-1558	The spare part is not available now.	auto
+sent-1559	Your tires are worn out.	auto
+sent-1560	Let me run a computer test on the car.	auto
+sent-1561	The warning light is on.	auto
+sent-1562	The cost includes parts and labor.	auto
+sent-1563	You can pick up your car this evening.	auto
+sent-1564	Please do the regular service on time.	auto
+sent-1565	We received your application last week.	hr
+sent-1566	Can you start working next month?	hr
+sent-1567	Your contract is for one year.	hr
+sent-1568	The working hours are from nine to five.	hr
+sent-1569	You are entitled to thirty days of annual leave.	hr
+sent-1570	Please submit your resignation letter in writing.	hr
+sent-1571	We will review your performance every six months.	hr
+sent-1572	The team needs a new project manager.	hr
+sent-1573	Salaries are paid on the last day of the month.	hr
+sent-1574	Please fill in the attendance sheet.	hr
+sent-1575	We offer training for all new employees.	hr
+sent-1576	Welcome to the company. We are happy to have you.	hr
+sent-1577	The shipment arrived at the warehouse this morning.	logi
+sent-1578	Please count the boxes and check the list.	logi
+sent-1579	Some items are damaged.	logi
+sent-1580	We are running low on stock.	logi
+sent-1581	The truck will load at four o'clock.	logi
+sent-1582	Store these goods in a dry place.	logi
+sent-1583	Every box must have a clear label.	logi
+sent-1584	Please send me the delivery note.	logi
+sent-1585	The goods will reach the port on Friday.	logi
+sent-1586	We must follow the first in, first out rule.	logi
+sent-1587	The customs clearance takes three days.	logi
+sent-1588	Let us do an inventory count this week.	logi
+sent-1589	Please open your mouth wide.	dent
+sent-1590	You have a cavity in this tooth.	dent
+sent-1591	I will give you a local anesthetic.	dent
+sent-1592	Does it hurt when I press here?	dent
+sent-1593	You need to brush your teeth twice a day.	dent
+sent-1594	We will clean your teeth today.	dent
+sent-1595	This tooth must be taken out.	dent
+sent-1596	Do not eat or drink for two hours.	dent
+sent-1597	You need braces to straighten your teeth.	dent
+sent-1598	Rinse your mouth with water.	dent
+sent-1599	Come back in six months for a check-up.	dent
+sent-1600	The filling will last for many years.	dent
+sent-1601	We plant the seeds in early spring.	farm
+sent-1602	The crops need a lot of water.	farm
+sent-1603	The harvest will start next week.	farm
+sent-1604	We use organic fertilizer on the land.	farm
+sent-1605	The cows give us fresh milk every day.	farm
+sent-1606	The tractor is stuck in the mud.	farm
+sent-1607	We must protect the plants from insects.	farm
+sent-1608	The farmer sells his vegetables in the market.	farm
+sent-1609	This land is good for growing wheat.	farm
+sent-1610	The weather is perfect for the crops.	farm
+sent-1611	We need a better irrigation system.	farm
+sent-1612	The chickens lay eggs every morning.	farm
+sent-1613	Let us choose the colors for the logo.	media
+sent-1614	The design is clean and simple.	media
+sent-1615	Please send me the photos in high quality.	media
+sent-1616	We need a short video for social media.	media
+sent-1617	The light is too dark in this picture.	media
+sent-1618	The deadline for the campaign is Thursday.	media
+sent-1619	Our page has ten thousand followers.	media
+sent-1620	I will write the text for the advertisement.	media
+sent-1621	The client wants some changes in the layout.	media
+sent-1622	We will publish the article tomorrow.	media
+sent-1623	Please check the spelling before printing.	media
+sent-1624	The video is ready for editing.	media
+sent-1625	Please take off your shoes at the door.	s_home
+sent-1626	Dinner will be ready in ten minutes.	s_home
+sent-1627	Could you turn on the light, please?	s_home
+sent-1628	The washing machine has finished.	s_home
+sent-1629	I need to clean my room today.	s_home
+sent-1630	Where did you put the keys?	s_home
+sent-1631	The kitchen is on the right.	s_home
+sent-1632	Please do not leave the door open.	s_home
+sent-1633	Can you help me carry these bags?	s_home
+sent-1634	It is too cold. Close the window.	s_home
+sent-1635	I forgot to turn off the oven.	s_home
+sent-1636	Make yourself at home.	s_home
+sent-1637	How is your family doing?	s_family
+sent-1638	My parents live in a small village.	s_family
+sent-1639	My sister is getting married next month.	s_family
+sent-1640	We visit my grandparents every Friday.	s_family
+sent-1641	My children are in primary school.	s_family
+sent-1642	Do you have any children?	s_family
+sent-1643	He is the youngest in our family.	s_family
+sent-1644	My husband works in a bank.	s_family
+sent-1645	We are expecting a baby in June.	s_family
+sent-1646	My uncle lives abroad.	s_family
+sent-1647	We have lunch together on Fridays.	s_family
+sent-1648	Family is the most important thing for me.	s_family
+sent-1649	Hello, I am your new neighbor.	s_neigh
+sent-1650	Could you please keep the noise down?	s_neigh
+sent-1651	Do you know a good supermarket nearby?	s_neigh
+sent-1652	Thank you for watching my flat.	s_neigh
+sent-1653	Please move your car, it is blocking mine.	s_neigh
+sent-1654	The elevator is out of order today.	s_neigh
+sent-1655	We are having a party on Saturday.	s_neigh
+sent-1656	Can I borrow some sugar, please?	s_neigh
+sent-1657	The garbage is collected every morning.	s_neigh
+sent-1658	Please water my plants while I am away.	s_neigh
+sent-1659	Let me know if you need any help.	s_neigh
+sent-1660	You have very nice neighbors here.	s_neigh
+sent-1661	I would like to deposit some money.	s_bank
+sent-1662	How much can I withdraw per day?	s_bank
+sent-1663	Please fill in this form.	s_bank
+sent-1664	My card is not working at the ATM.	s_bank
+sent-1665	I want to check my account balance.	s_bank
+sent-1666	What is the interest rate for savings?	s_bank
+sent-1667	I would like to transfer money to this account.	s_bank
+sent-1668	Do I need to pay any fees?	s_bank
+sent-1669	Please show me your ID card.	s_bank
+sent-1670	I need a copy of my bank statement.	s_bank
+sent-1671	My card has expired, I need a new one.	s_bank
+sent-1672	Could you change this into smaller bills?	s_bank
+sent-1673	Which bus goes to the city center?	s_city
+sent-1674	Where can I buy a metro ticket?	s_city
+sent-1675	Does this train stop at Tahrir?	s_city
+sent-1676	How many stops are there from here?	s_city
+sent-1677	Please tell me when we arrive.	s_city
+sent-1678	Excuse me, I need to get off here.	s_city
+sent-1679	The traffic is terrible this morning.	s_city
+sent-1680	Can you stop at the corner, please?	s_city
+sent-1681	How much is the fare to the airport?	s_city
+sent-1682	I always take the microbus to work.	s_city
+sent-1683	The next bus comes in ten minutes.	s_city
+sent-1684	Is it far from here on foot?	s_city
+sent-1685	What time does school start?	s_school
+sent-1686	Did you do your homework?	s_school
+sent-1687	Please pack your school bag.	s_school
+sent-1688	Your teacher says you are very smart.	s_school
+sent-1689	Eat your lunch before the break ends.	s_school
+sent-1690	We have an exam on Sunday.	s_school
+sent-1691	Do not forget your water bottle.	s_school
+sent-1692	Who is your best friend at school?	s_school
+sent-1693	I need help with my math homework.	s_school
+sent-1694	The school bus is waiting outside.	s_school
+sent-1695	Let us read a story before bed.	s_school
+sent-1696	You can play after you finish studying.	s_school
+sent-1697	Thank you for inviting us.	s_invite
+sent-1698	Please come in and sit down.	s_invite
+sent-1699	Would you like something to drink?	s_invite
+sent-1700	This food is delicious!	s_invite
+sent-1701	We had a wonderful evening.	s_invite
+sent-1702	I am sorry, I cannot come tomorrow.	s_invite
+sent-1703	Can I bring anything with me?	s_invite
+sent-1704	Please say hello to your family.	s_invite
+sent-1705	Congratulations on your new job!	s_invite
+sent-1706	It is getting late. We have to go now.	s_invite
+sent-1707	Please visit us again soon.	s_invite
+sent-1708	Happy birthday! I hope all your dreams come true.	s_invite
+sent-1709	It looks like it is going to rain.	s_weather
+sent-1710	The weather is lovely today.	s_weather
+sent-1711	It is very hot in summer here.	s_weather
+sent-1712	Take an umbrella with you.	s_weather
+sent-1713	It is freezing outside, wear a coat.	s_weather
+sent-1714	The sky is clear and the sun is shining.	s_weather
+sent-1715	There is a strong wind today.	s_weather
+sent-1716	What is the temperature now?	s_weather
+sent-1717	Winter is my favorite season.	s_weather
+sent-1718	The forecast says it will be cloudy tomorrow.	s_weather
+sent-1719	It rained all night.	s_weather
+sent-1720	Spring is warm and beautiful.	s_weather
+sent-1721	The light in the kitchen is not working.	s_repair
+sent-1722	There is a leak in the bathroom ceiling.	s_repair
+sent-1723	Can you come and fix the air conditioner?	s_repair
+sent-1724	When can the technician come?	s_repair
+sent-1725	The door lock is broken.	s_repair
+sent-1726	How much will the repair cost?	s_repair
+sent-1727	The fridge makes a loud noise.	s_repair
+sent-1728	We need to paint the walls.	s_repair
+sent-1729	Please call me before you come.	s_repair
+sent-1730	The problem is in the electric wires.	s_repair
+sent-1731	Is the repair under warranty?	s_repair
+sent-1732	It works perfectly now, thank you.	s_repair
+sent-1733	My phone battery is almost dead.	s_mobile
+sent-1734	Do you have a charger I can use?	s_mobile
+sent-1735	I cannot connect to the internet.	s_mobile
+sent-1736	What is the Wi-Fi password?	s_mobile
+sent-1737	Please send me the picture on WhatsApp.	s_mobile
+sent-1738	My screen is cracked.	s_mobile
+sent-1739	I need to top up my mobile credit.	s_mobile
+sent-1740	This app is very useful.	s_mobile
+sent-1741	Can you turn your phone to silent?	s_mobile
+sent-1742	I will call you back in five minutes.	s_mobile
+sent-1743	The signal is weak here.	s_mobile
+sent-1744	Let us take a photo together.	s_mobile
+sent-1745	I would like to send this package abroad.	s_post
+sent-1746	How long will it take to arrive?	s_post
+sent-1747	Do I need to fill in a customs form?	s_post
+sent-1748	Where is the nearest post office?	s_post
+sent-1749	I want to renew my passport.	s_post
+sent-1750	Which documents do I need to bring?	s_post
+sent-1751	What time does the office close?	s_post
+sent-1752	Which window should I go to?	s_post
+sent-1753	Please take a number and wait.	s_post
+sent-1754	My application is still under review.	s_post
+sent-1755	I need to pay my electricity bill.	s_post
+sent-1756	Thank you for your help.	s_post
+sent-1757	What do you do in your free time?	s_hobby
+sent-1758	I love reading books and drawing.	s_hobby
+sent-1759	Do you like playing video games?	s_hobby
+sent-1760	I go jogging every morning.	s_hobby
+sent-1761	My hobby is taking photos.	s_hobby
+sent-1762	She plays the piano very well.	s_hobby
+sent-1763	We usually watch a movie on weekends.	s_hobby
+sent-1764	I want to learn how to cook.	s_hobby
+sent-1765	He collects old coins and stamps.	s_hobby
+sent-1766	Let us go fishing this Friday.	s_hobby
+sent-1767	Gardening makes me feel calm.	s_hobby
+sent-1768	Which sport do you like to play?	s_hobby

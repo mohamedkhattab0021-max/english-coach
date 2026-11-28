@@ -232,7 +232,9 @@ SECTIONS.forEach(s=> SEC_MAP[s.id]=s);
 function buildPronChips(){
   const box = document.getElementById('pron-sections');
   box.innerHTML = '';
+  let lastGrp = '';
   SECTIONS.forEach(sec=>{
+    if (sec.grp && sec.grp!==lastGrp){ lastGrp = sec.grp; const h=document.createElement('div'); h.className='grp-label'; h.textContent='— '+sec.grp+' —'; box.appendChild(h); }
     const b = document.createElement('button');
     b.className = 'chip' + (pronState.sec===sec.id?' active':'');
     b.textContent = sec.icon + ' ' + sec.title;
@@ -761,24 +763,52 @@ function startChatMode(){
   else if (m==='drill') nextDrillSentence();
   else if (m==='ai') startAiChat();
 }
-function showScenarioPicker(){
-  addMsg('ai', 'اختار سيناريو وابدأ اتكلم! 👇', 'هقولك جملة، وجاوب عليها بصوتك أو بالكتابة، وهصححلك أي غلطة.');
-  const list = CONVO_SCENARIOS[chatState.level];
+/* كل السيناريوهات: القديمة + الجديدة، مقسمة لفئات */
+const OLD_CAT = {intro:'daily', cafe:'food', day:'daily', job:'biz', supplier:'biz', doctor:'med', negotiation:'biz', presentation:'biz', opinion:'fun'};
+const LVL_TAG = {b:'🟢 مبتدئ', i:'🟡 متوسط', a:'🔴 متقدم'};
+const ALL_SCENARIOS = [];
+(function(){
+  const code = {beginner:'b', intermediate:'i', advanced:'a'};
+  Object.keys(CONVO_SCENARIOS).forEach(k=> CONVO_SCENARIOS[k].forEach(sc=>{
+    ALL_SCENARIOS.push(Object.assign({cat: OLD_CAT[sc.id]||'daily', lvl: code[k]}, sc));
+  }));
+  if (typeof EXTRA_SCENARIOS !== 'undefined') EXTRA_SCENARIOS.forEach(sc=> ALL_SCENARIOS.push(sc));
+})();
+function showScenarioPicker(catId){
   const wrap = document.createElement('div');
   wrap.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:4px';
-  list.forEach(sc=>{
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.textContent = `${sc.icon} ${sc.title}`;
-    b.onclick = ()=>{ wrap.remove(); startScenario(sc); };
-    wrap.appendChild(b);
-  });
+  if (!catId){
+    addMsg('ai', 'اختار مجال وابدأ اتكلم! 👇', ALL_SCENARIOS.length + ' موضوع في ' + SC_CATS.length + ' مجال. هقولك جملة وجاوب بصوتك أو بالكتابة، وهصححلك أي غلطة.');
+    SC_CATS.forEach(([id,icon,name])=>{
+      const n = ALL_SCENARIOS.filter(x=>x.cat===id).length;
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = `${icon} ${name} (${n})`;
+      b.onclick = ()=>{ wrap.remove(); showScenarioPicker(id); };
+      wrap.appendChild(b);
+    });
+  } else {
+    const c = SC_CATS.find(x=>x[0]===catId);
+    addMsg('ai', `${c[1]} ${c[2]} — اختار موضوع 👇`, 'الألوان بتدل على المستوى: 🟢 سهل · 🟡 متوسط · 🔴 متقدم');
+    ['b','i','a'].forEach(l=> ALL_SCENARIOS.filter(x=>x.cat===catId && x.lvl===l).forEach(sc=>{
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = `${sc.icon} ${sc.title} ${LVL_TAG[l].split(' ')[0]}`;
+      b.onclick = ()=>{ wrap.remove(); startScenario(sc); };
+      wrap.appendChild(b);
+    }));
+    const back = document.createElement('button');
+    back.className = 'chip';
+    back.textContent = '⬅️ كل المجالات';
+    back.onclick = ()=>{ wrap.remove(); showScenarioPicker(); };
+    wrap.appendChild(back);
+  }
   chatLog().appendChild(wrap);
   scrollChat();
 }
 function startScenario(sc){
   chatState.scenario = sc; chatState.step = 0; chatState.reprompts = 0; chatState.rightCount = 0;
-  addMsg('ai', `${sc.icon} سيناريو: ${escapeHtml(sc.title)}`, `${sc.steps.length} جمل — يلا نبدأ!`);
+  addMsg('ai', `${sc.icon} سيناريو: ${escapeHtml(sc.title)}`, `${sc.steps.length} جمل — ${LVL_TAG[sc.lvl]||''} — يلا نبدأ!`);
   askScenarioStep();
 }
 function askScenarioStep(){
@@ -1012,7 +1042,7 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v7';
 if ('serviceWorker' in navigator){
   const hadSW = !!navigator.serviceWorker.controller;
   let reloaded = false;
