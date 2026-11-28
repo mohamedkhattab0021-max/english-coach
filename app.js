@@ -57,33 +57,45 @@ function getRec(){
   REC = new SR();
   REC.lang = 'en-US';
   REC.continuous = false;
-  REC.interimResults = false;
+  REC.interimResults = true;
   REC.maxAlternatives = 5;
   return REC;
 }
-function listenOnce(){
+function listenOnce(onInterim){
   return new Promise((resolve, reject)=>{
     const rec = getRec();
-    let done = false, heard = false;
+    let done = false, heard = false, lastText = '';
+    const partial = ()=> lastText.trim() ? [{text:lastText.trim(), conf:0, interim:true}] : null;
     const finish = (fn, v)=>{ if (done) return; done = true; clearTimeout(guard); REC_ACTIVE = false; ACTIVE_REC = null; CUR_CANCEL = null;
       rec.onresult = rec.onerror = rec.onend = rec.onstart = null; fn(v); };
-    const guard = setTimeout(()=>{ try{rec.stop();}catch(e){} setTimeout(()=>finish(reject,{error:'no-speech'}),800); }, 8000);
+    const guard = setTimeout(()=>{ try{rec.stop();}catch(e){} setTimeout(()=>{ const p=partial(); p ? finish(resolve,p) : finish(reject,{error:'no-speech'}); },800); }, 8000);
     CUR_CANCEL = ()=>{ try{rec.stop();}catch(e){} finish(reject,{error:'cancelled'}); };
     rec.onstart = ()=>{ REC_ACTIVE = true; };
     rec.onresult = e=>{
       heard = true;
+      // النص اللي اتسمع لحد دلوقتي (مؤقت أو نهائي) — بنعرضه فورًا ونحتفظ بيه
+      let txt = '', allFinal = true;
+      try{
+        for (let i=0;i<e.results.length;i++){
+          txt += (e.results[i][0].transcript || '') + ' ';
+          if (!e.results[i].isFinal) allFinal = false;
+        }
+      }catch(err){}
+      txt = txt.trim();
+      if (txt){ lastText = txt; if (onInterim) try{ onInterim(txt, allFinal); }catch(x){} }
+      if (!allFinal) return;
       const alts = [];
       try{
         const r = e.results[e.results.length-1];
         for (let i=0;i<r.length;i++){
           const t = r[i].transcript || '';
-          if (t.trim()) alts.push({text:t, conf:r[i].confidence||0});
+          if (t.trim()) alts.push({text:(i===0 && e.results.length>1)? txt : t, conf:r[i].confidence||0});
         }
       }catch(err){}
-      finish(resolve, alts);
+      finish(resolve, alts.length ? alts : (partial()||[]));
     };
-    rec.onerror = e=>finish(reject, e);
-    rec.onend = ()=>{ if (!heard) finish(reject,{error:'no-speech'}); };
+    rec.onerror = e=>{ const p=partial(); (p && e.error!=='not-allowed' && e.error!=='service-not-allowed') ? finish(resolve,p) : finish(reject, e); };
+    rec.onend = ()=>{ const p=partial(); p ? finish(resolve,p) : (!heard && finish(reject,{error:'no-speech'})); };
     ACTIVE_REC = rec;
     try{ rec.start(); }
     catch(err){
@@ -94,7 +106,7 @@ function listenOnce(){
   });
 }
 /* كل ضغطة على المايك شغالة. أي خطأ مؤقت (aborted / no-speech / start-failed) بنعيد المحاولة بهدوء من غير ما نظهر خطأ */
-async function listen(onRetry){
+async function listen(onRetry, onInterim){
   if (!SR) throw {error:'stt-not-supported'};
   if (LISTEN_BUSY){ try{ REC && REC.stop(); }catch(e){} await sleep(500); }
   LISTEN_BUSY = true;
@@ -107,7 +119,7 @@ async function listen(onRetry){
     const t0 = Date.now();
     for (let attempt=0; attempt<MAX; attempt++){
       try{
-        return await listenOnce();
+        return await listenOnce(onInterim);
       }catch(e){
         lastErr = e;
         const c = e && e.error;
@@ -447,7 +459,8 @@ document.getElementById('phon-rec').onclick = async ()=>{
   btn.classList.add('listening');
   status.textContent = 'بتسمعك... قول "' + p.word + '" 🎤';
   try{
-    const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول "'+p.word+'" تاني 🎤'; });
+    const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول "'+p.word+'" تاني 🎤'; },
+      t=>{ status.textContent='🎧 سمعتك: ' + t + ' ...'; });
     btn.classList.remove('listening');
     const best = bestMatch(p.word, alts);
     if (!best.res){
@@ -476,7 +489,8 @@ document.getElementById('pron-rec').onclick = async ()=>{
   btn.classList.add('listening');
   status.textContent = 'بتسمعك... اقول الجملة دلوقتي 🎤';
   try{
-    const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول الجملة 🎤 (محاولة '+(n+1)+')'; });
+    const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول الجملة 🎤 (محاولة '+(n+1)+')'; },
+      t=>{ status.textContent='🎧 سمعتك: ' + t + ' ...'; });
     btn.classList.remove('listening');
     const best = bestMatch(s.en, alts);
     if (!best.res){
@@ -961,9 +975,19 @@ document.getElementById('chat-mic').onclick = async function(){
   if (LISTEN_BUSY){ stopListen(); return; }
   btn.classList.add('listening');
   try{
-    const alts = await listen(n=>{ btn.title='لسه بسمعك...'; });
+    const ti0 = document.getElementById('chat-text');
+    const alts = await listen(n=>{ btn.title='لسه بسمعك...'; },
+      t=>{ if (ti0){ ti0.value = t; ti0.placeholder='🎧 بسمعك...'; } });
     btn.classList.remove('listening');
+    if (ti0) ti0.placeholder='اكتب بالإنجليزي هنا...';
     let said = alts.length ? alts[0].text : '';
+    if (alts.length && alts[0].interim && !(chatState && chatState.drill && chatState.mode==='drill')){
+      // السماع كان ضعيف: نسيب النص في الخانة يعدّله ويبعته بنفسه
+      if (ti0){ ti0.value = said; try{ ti0.focus(); }catch(x){} }
+      addMsg('ai','سمعتك بتقول: "' + said + '" — لو صح دوس ابعت، ولو غلط عدّله واكتبه صح ✍️');
+      return;
+    }
+    if (ti0) ti0.value = '';
     if (chatState && chatState.drill && chatState.mode==='drill'){
       const b = bestMatch(chatState.drill.s.en, alts);
       if (b.res) said = b.said;
@@ -971,6 +995,7 @@ document.getElementById('chat-mic').onclick = async function(){
     if (said) handleUserText(said); else addMsg('ai', sttErrorMsg({error:'no-speech'}));
   }catch(e){
     btn.classList.remove('listening');
+    { const t0=document.getElementById('chat-text'); if (t0) t0.placeholder='اكتب بالإنجليزي هنا...'; }
     if (e && e.error==='cancelled') return;
     addMsg('ai', sttErrorMsg(e) + ' ✍️');
     const ti=document.getElementById('chat-text'); if (ti) try{ ti.focus(); }catch(x){}
@@ -987,6 +1012,14 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
+const APP_VERSION = 'v6';
 if ('serviceWorker' in navigator){
-  window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  const hadSW = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{
+    if (!hadSW || reloaded) return; reloaded = true; location.reload();
+  });
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
+    .then(r=>{ r.update(); }).catch(()=>{}));
 }
+

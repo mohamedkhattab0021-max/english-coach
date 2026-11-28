@@ -1,4 +1,4 @@
-const CACHE = 'etkalem-v5';
+const CACHE = 'etkalem-v6';
 const CORE = [
   './', './index.html', './style.css', './app.js', './data.js', './config.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
@@ -29,15 +29,12 @@ self.addEventListener('fetch', e=>{
     }));
     return;
   }
-  // باقي الملفات: cache-first مع تحديث في الخلفية
-  e.respondWith(caches.match(e.request).then(hit=>{
-    const fresh = fetch(e.request).then(res=>{
-      if (res.ok){
-        const copy = res.clone();
-        caches.open(CACHE).then(c=>c.put(e.request, copy));
-      }
-      return res;
-    }).catch(()=>hit);
-    return hit || fresh;
-  }));
+  // ملفات التطبيق: الشبكة أولاً (علشان التحديثات توصل فورًا)، والكاش لو مفيش نت
+  e.respondWith(fetch(e.request, {cache:'no-cache'}).then(res=>{
+    if (res.ok){
+      const copy = res.clone();
+      caches.open(CACHE).then(c=>c.put(e.request, copy));
+    }
+    return res;
+  }).catch(()=>caches.match(e.request, {ignoreSearch:true})));
 });
