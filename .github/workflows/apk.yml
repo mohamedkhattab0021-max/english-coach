@@ -1,0 +1,26 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-app/**', '.github/workflows/apk.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.5' }
+      - name: Build release APK
+        working-directory: android-app
+        run: gradle --no-daemon assembleRelease
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android-app/app/build/outputs/apk/release/app-release.apk etkalem-english.apk
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest etkalem-english.apk --title "Etkalem English APK" --notes "Test-signed Android app (opens the web app as a full-screen Android app)."
