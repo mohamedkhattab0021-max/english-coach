@@ -202,3 +202,13 @@ main{max-width:720px;margin:0 auto;padding:16px}
 .phon-ar{font-size:.75rem;color:var(--muted,#9fb3a8);margin-top:2px}
 .phon-letters{font-family:'Fredoka',sans-serif;font-size:4rem;font-weight:700;color:var(--accent,#ffd166);text-align:center;line-height:1.1}
 @media (min-width:480px){.phon-grid{grid-template-columns:repeat(4,1fr)}}
+.wrong-words{display:inline-block;margin-top:6px;color:var(--wrong,#ff6b6b);font-weight:700}
+.wrong-words.all-right{color:var(--right,#4cd964)}
+/* مشغل الجمل: لوحة ثابتة تحت — الصفحة مبتتحركش */
+#pron-player.player{position:fixed;left:8px;right:8px;bottom:78px;max-height:52vh;overflow:auto;z-index:30;margin:0}
+#pron-list.pad-player{padding-bottom:55vh}
+#pron-list .card.sel{outline:3px solid var(--accent,#ffd166)}
+#pron-player.player{max-height:64vh;padding:10px 12px}
+#pron-player .sentence-stage{min-height:0;padding:8px}
+#pron-player .eq{display:none}
+#pron-player .controls{margin:6px 0}

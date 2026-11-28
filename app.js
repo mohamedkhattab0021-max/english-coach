@@ -42,26 +42,97 @@ function stopSpeak(){ if (window.speechSynthesis) speechSynthesis.cancel(); }
 /* التعرف على الصوت */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function sttSupported(){ return !!SR; }
-function listen(){
+let LISTEN_BUSY = false;
+function pauseAllAudio(){
+  stopSpeak();
+  ['pron-audio','phon-audio'].forEach(id=>{ const a=document.getElementById(id); if(a) try{a.pause();}catch(e){} });
+}
+function listenOnce(){
   return new Promise((resolve, reject)=>{
-    if (!SR){ reject(new Error('stt-not-supported')); return; }
     const rec = new SR();
     rec.lang = 'en-US';
+    rec.continuous = false;
     rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    let done = false;
+    rec.maxAlternatives = 5;
+    let done = false, heard = false;
+    const finish = (fn, v)=>{ if (done) return; done = true; clearTimeout(guard); if (ACTIVE_REC===rec) ACTIVE_REC=null; fn(v); };
+    const guard = setTimeout(()=>{ try{rec.stop();}catch(e){} setTimeout(()=>finish(reject,{error:'no-speech'}),700); }, 12000);
     rec.onresult = e=>{
-      done = true;
-      resolve(e.results[0][0].transcript || '');
+      heard = true;
+      const alts = [];
+      try{
+        const r = e.results[e.results.length-1];
+        for (let i=0;i<r.length;i++){
+          const t = r[i].transcript || '';
+          if (t.trim()) alts.push({text:t, conf:r[i].confidence||0});
+        }
+      }catch(err){}
+      finish(resolve, alts);
     };
-    rec.onerror = e=>{ if (!done) reject(e); };
-    rec.onend = ()=>{ if (!done) reject(new Error('no-speech')); };
-    rec.start();
+    rec.onerror = e=>finish(reject, e);
+    rec.onend = ()=>{ if (!heard) finish(reject,{error:'no-speech'}); };
     ACTIVE_REC = rec;
+    try{ rec.start(); }catch(err){ finish(reject, {error:'start-failed'}); }
   });
 }
+/* كل ضغطة على المايك شغالة: بنقفل أي تسجيل قديم، ونعيد المحاولة أوتوماتيك مرة لو مسمعش حاجة */
+async function listen(onRetry){
+  if (!SR) throw {error:'stt-not-supported'};
+  if (LISTEN_BUSY){ stopListen(); await new Promise(r=>setTimeout(r,300)); }
+  LISTEN_BUSY = true;
+  try{
+    pauseAllAudio();
+    if (ACTIVE_REC){ try{ACTIVE_REC.abort();}catch(e){} ACTIVE_REC=null; await new Promise(r=>setTimeout(r,250)); }
+    let lastErr = null;
+    for (let attempt=0; attempt<3; attempt++){
+      try{
+        return await listenOnce();
+      }catch(e){
+        lastErr = e;
+        const c = e && e.error;
+        const retryable = (c==='no-speech' || c==='start-failed');
+        if (!retryable || attempt===2) break;
+        if (onRetry) onRetry(attempt+1);
+        await new Promise(r=>setTimeout(r,350));
+      }
+    }
+    throw lastErr || {error:'no-speech'};
+  } finally { LISTEN_BUSY = false; }
+}
 let ACTIVE_REC = null;
-function stopListen(){ if (ACTIVE_REC){ try{ACTIVE_REC.stop();}catch(e){} } }
+function stopListen(){ if (ACTIVE_REC){ try{ACTIVE_REC.abort();}catch(e){} } }
+
+/* رسالة واضحة لكل سبب فشل — مفيش "مسمعتش حاجة" عامة تاني */
+function sttErrorMsg(e){
+  const code = (e && (e.error || e.message)) || '';
+  switch (code){
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'الميكروفون مرفوض — دوس على علامة القفل 🔒 جنب رابط الصفحة فوق، اختار "السماح" للميكروفون، وبعدين جرب تاني.';
+    case 'network':
+      return 'التعرف على الصوت بيحتاج إنترنت شغال — تأكد من النت وجرب تاني.';
+    case 'audio-capture':
+      return 'المتصفح مش لاقي المايك — قفل أي تطبيق تاني بيستخدم المايك وجرب تاني.';
+    case 'no-speech':
+      return 'مسمعتش أي صوت — قرب من المايك واتكلم بصوت أعلى، ولو في ضوضاء روح مكان هادي.';
+    case 'stt-not-supported':
+      return 'المتصفح ده مش بيدعم التعرف على الصوت — افتح التطبيق في متصفح كروم.';
+    default:
+      return 'حصلت مشكلة في التسجيل (' + (code || 'سبب غير معروف') + ') — جرب تاني.';
+  }
+}
+/* نجرب كل البدائل اللي سمعناها ونختار الأقرب للجملة المطلوبة */
+function bestMatch(target, alts){
+  let best = {said:'', conf:0, res:null};
+  (alts||[]).forEach(a=>{
+    const res = alignWords(target, a.text);
+    if (!best.res || res.score > best.res.score ||
+        (res.score === best.res.score && a.conf > best.conf)){
+      best = {said:a.text, conf:a.conf, res};
+    }
+  });
+  return best;
+}
 
 /* تطبيع الكلمات للمقارنة */
 function normWords(s){
@@ -155,15 +226,26 @@ function buildPronList(){
     card.innerHTML = `<h3 class="en-sub" dir="ltr">${s.en}</h3>
       <div class="sub">${s.ar} · ${tag}</div>
       ${prog[key] ? '<div class="done-mark">✔ اتقالت صح ('+prog[key]+'%)</div>' : ''}`;
-    card.onclick = ()=> openPronPlayer(list, i);
+    card.onclick = ()=>{
+      if (!document.getElementById('pron-player').classList.contains('hidden') && pronState.list===list && pronState.idx===i){
+        playSentence(0.95); // لمسة تانية على نفس الجملة = كرر
+      } else openPronPlayer(list, i);
+    };
     box.appendChild(card);
   });
+}
+function markSel(){
+  const cs=[...document.querySelectorAll('#pron-list .card')];
+  cs.forEach((c,k)=>c.classList.toggle('sel',k===pronState.idx));
+  document.getElementById('pron-list').classList.add('pad-player');
 }
 function openPronPlayer(list, idx){
   pronState.list = list; pronState.idx = idx;
   document.getElementById('pron-player').classList.remove('hidden');
   renderPronSentence();
-  document.getElementById('pron-player').scrollIntoView({behavior:'smooth'});
+  markSel();
+  // نسمعها فورًا من مكانها من غير أي سكرول
+  setTimeout(()=>playSentence(0.95), 150);
 }
 function renderPronSentence(){
   const s = pronState.list[pronState.idx];
@@ -245,14 +327,14 @@ async function playSentence(rate){
 document.getElementById('pron-play').onclick = ()=> playSentence(0.95);
 document.getElementById('pron-slow').onclick = ()=> playSentence(0.55);
 document.getElementById('pron-repeat').onclick = ()=> playSentence(0.95);
-document.getElementById('pron-prev').onclick = ()=>{ if (pronState.idx>0){ pronState.idx--; renderPronSentence(); } };
-document.getElementById('pron-next').onclick = ()=>{ if (pronState.idx<pronState.list.length-1){ pronState.idx++; renderPronSentence(); } };
+document.getElementById('pron-prev').onclick = ()=>{ if (pronState.idx>0){ pronState.idx--; renderPronSentence(); markSel(); } };
+document.getElementById('pron-next').onclick = ()=>{ if (pronState.idx<pronState.list.length-1){ pronState.idx++; renderPronSentence(); markSel(); } };
 document.getElementById('pron-close').onclick = ()=>{
   stopSpeak();
   const a = document.getElementById('pron-audio');
   try{ a.pause(); }catch(e){}
   document.getElementById('pron-player').classList.add('hidden');
-  buildPronList();
+  document.getElementById('pron-list').classList.remove('pad-player'); const y=window.scrollY; buildPronList(); window.scrollTo(0,y);
 };
 
 /* ================= قسم الصوتيات ================= */
@@ -324,19 +406,19 @@ document.getElementById('phon-rec').onclick = async ()=>{
   status.textContent = 'بتسمعك... قول "' + p.word + '" 🎤';
   stopSpeak();
   try{
-    const said = await listen();
+    const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول "'+p.word+'" تاني 🎤'; });
     btn.classList.remove('listening');
-    const res = alignWords(p.word, said);
-    if (res.score >= 60){
-      status.textContent = 'ممتاز! قلتها صح 👏 سمعتك بتقول: ' + said;
+    const best = bestMatch(p.word, alts);
+    if (!best.res){
+      status.textContent = sttErrorMsg({error:'no-speech'});
+    } else if (best.res.score >= 60){
+      status.textContent = 'ممتاز! قلتها صح 👏 سمعتك بتقول: ' + best.said;
     } else {
-      status.textContent = 'قريبة! سمعتك بتقول "' + said + '" — اسمعها تاني وكرر.';
+      status.textContent = 'مش صح ❌ المفروض تقول "' + p.word + '" لكن سمعتك بتقول "' + best.said + '" — اسمعها تاني وكرر.';
     }
   }catch(e){
     btn.classList.remove('listening');
-    status.textContent = (e && e.error==='not-allowed')
-      ? 'الميكروفون مرفوض — اسمح للميكروفون من إعدادات المتصفح وجرب تاني.'
-      : 'مسمعتش حاجة — حاول تاني في مكان هادي.';
+    status.textContent = sttErrorMsg(e);
   }
 };
 
@@ -353,9 +435,14 @@ document.getElementById('pron-rec').onclick = async ()=>{
   status.textContent = 'بتسمعك... اقول الجملة دلوقتي 🎤';
   stopSpeak();
   try{
-    const said = await listen();
+    const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول الجملة 🎤 (محاولة '+(n+1)+')'; });
     btn.classList.remove('listening');
-    const res = alignWords(s.en, said);
+    const best = bestMatch(s.en, alts);
+    if (!best.res){
+      status.textContent = sttErrorMsg({error:'no-speech'});
+      return;
+    }
+    const res = best.res;
     const spans = [...document.querySelectorAll('#pron-sentence .w')];
     // نطابق على الكلمات بدون علامات الترقيم
     let wi = 0;
@@ -363,27 +450,26 @@ document.getElementById('pron-rec').onclick = async ()=>{
       const w = sp.textContent;
       const clean = normWords(w).length ? normWords(w)[0] : w.toLowerCase();
       let ok = false;
-      // إيجاد الكلمة في نتيجة المطابقة
       if (res.t[wi] === clean){ ok = res.tOk[wi]; wi++; }
       else { ok = res.tOk[Math.min(wi, res.tOk.length-1)] || false; wi++; }
       sp.style.color = ok ? 'var(--right)' : 'var(--wrong)';
     });
+    const wrong = res.t.filter((w,i)=>!res.tOk[i]);
     document.getElementById('pron-result').innerHTML =
-      `سمعتك بتقول: "<i>${escapeHtml(said)}</i>"<br>` +
-      `<span class="score-pill">النتيجة: ${res.score}% ${res.score>=85?'🏆':res.score>=60?'💪':'🔁'}</span>`;
+      `سمعتك بتقول: "<i>${escapeHtml(best.said)}</i>"<br>` +
+      `<span class="score-pill">النتيجة: ${res.score}% ${res.score>=85?'🏆':res.score>=60?'💪':'🔁'}</span>` +
+      (wrong.length ? `<br><span class="wrong-words">❌ الكلمات الغلط: <b>${wrong.join('، ')}</b></span>` : '<br><span class="wrong-words all-right">✅ كل الكلمات صح</span>');
     if (res.score >= 85){
       status.textContent = 'ممتاز! قلتها صح 👏';
       store.patch('pronDone', {[s.en]: Math.max(res.score, (store.get().pronDone||{})[s.en]||0)});
     } else if (res.score >= 60){
-      status.textContent = 'قريبة! الكلمات الحمرا محتاجة شغل — اسمع الجملة وكرر.';
+      status.textContent = wrong.length ? ('قريبة! ركز في: ' + wrong.join('، ')) : 'قريبة! اسمع الجملة وكرر.';
     } else {
-      status.textContent = 'تعال نحاول تاني — دوس 🐢 بطيء واسمعها ببطء وبعدين كرر.';
+      status.textContent = 'لسه محتاجة شغل — دوس 🐢 بطيء واسمعها ببطء، وبعدين كرر.';
     }
   }catch(e){
     btn.classList.remove('listening');
-    status.textContent = (e && e.error==='not-allowed')
-      ? 'الميكروفون مرفوض — اسمح للميكروفون من إعدادات المتصفح وجرب تاني.'
-      : 'مسمعتش حاجة — حاول تاني في مكان هادي.';
+    status.textContent = sttErrorMsg(e);
   }
 };
 
@@ -707,7 +793,7 @@ function handleOpenAnswer(text){
 
 /* --- تمرين التكرار --- */
 function nextDrillSentence(){
-  const pool = SENTENCES.filter(s=>s.level===chatState.level);
+  const pool = SENTENCES.filter(s=>s.sec==='everyday' && s.lvl===chatState.level);
   const s = pool[Math.floor(Math.random()*pool.length)];
   chatState.drill = {s, tries:0};
   addMsg('ai', 'اسمع الجملة دي وكررها ورايا 🔁', s.ar, false);
@@ -834,13 +920,17 @@ document.getElementById('chat-mic').onclick = async function(){
   btn.classList.add('listening');
   stopSpeak();
   try{
-    const said = await listen();
+    const alts = await listen(n=>{ addMsg('ai','لسه بسمعك... اتكلم 🎤'); });
     btn.classList.remove('listening');
-    if (said) handleUserText(said);
+    let said = alts.length ? alts[0].text : '';
+    if (chatState && chatState.drill && chatState.mode==='drill'){
+      const b = bestMatch(chatState.drill.s.en, alts);
+      if (b.res) said = b.said;
+    }
+    if (said) handleUserText(said); else addMsg('ai', sttErrorMsg({error:'no-speech'}));
   }catch(e){
     btn.classList.remove('listening');
-    if (e && e.error === 'not-allowed') addMsg('ai','الميكروفون مرفوض — اسمح بيه من إعدادات المتصفح وجرب تاني.');
-    else addMsg('ai','مسمعتش حاجة — حاول تاني في مكان هادي 🎤');
+    addMsg('ai', sttErrorMsg(e));
   }
 };
 
