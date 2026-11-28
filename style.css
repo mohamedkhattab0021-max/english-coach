@@ -21,7 +21,7 @@ h1,h2,h3,.chip,.big-btn,.mid-btn,.tabbtn span{font-family:'Fredoka','Cairo',sans
   position:sticky;top:0;z-index:10;
 }
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:54px;height:54px;border-radius:16px;background:#fff;box-shadow:var(--shadow);object-fit:cover}
+.logo{width:68px;height:68px;border-radius:18px;background:#fff;box-shadow:var(--shadow);object-fit:cover}
 .app-header h1{font-size:1.35rem;font-weight:700;color:#4a2c12}
 .tagline{color:#7a5327;font-size:.8rem;font-weight:600}
 main{max-width:720px;margin:0 auto;padding:16px}

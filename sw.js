@@ -1,7 +1,7 @@
-const CACHE = 'etkalem-v3';
+const CACHE = 'etkalem-v4';
 const CORE = [
   './', './index.html', './style.css', './app.js', './data.js', './config.js',
-  './manifest.webmanifest', './icon-192.png', './icon-512.png'
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
 ];
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));
