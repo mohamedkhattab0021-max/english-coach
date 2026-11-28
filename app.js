@@ -43,20 +43,33 @@ function stopSpeak(){ if (window.speechSynthesis) speechSynthesis.cancel(); }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function sttSupported(){ return !!SR; }
 let LISTEN_BUSY = false;
+let CUR_CANCEL = null;
+let REC = null;          // نسخة تعرف واحدة بس بنعيد استخدامها
+let REC_ACTIVE = false;
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
 function pauseAllAudio(){
-  stopSpeak();
+  // مانلغيش النطق إلا لو شغال فعلًا (الإلغاء قبل المايك مباشرة بيعمل aborted على أندرويد)
+  try{ if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); }catch(e){}
   ['pron-audio','phon-audio'].forEach(id=>{ const a=document.getElementById(id); if(a) try{a.pause();}catch(e){} });
+}
+function getRec(){
+  if (REC) return REC;
+  REC = new SR();
+  REC.lang = 'en-US';
+  REC.continuous = false;
+  REC.interimResults = false;
+  REC.maxAlternatives = 5;
+  return REC;
 }
 function listenOnce(){
   return new Promise((resolve, reject)=>{
-    const rec = new SR();
-    rec.lang = 'en-US';
-    rec.continuous = false;
-    rec.interimResults = false;
-    rec.maxAlternatives = 5;
+    const rec = getRec();
     let done = false, heard = false;
-    const finish = (fn, v)=>{ if (done) return; done = true; clearTimeout(guard); if (ACTIVE_REC===rec) ACTIVE_REC=null; fn(v); };
-    const guard = setTimeout(()=>{ try{rec.stop();}catch(e){} setTimeout(()=>finish(reject,{error:'no-speech'}),700); }, 12000);
+    const finish = (fn, v)=>{ if (done) return; done = true; clearTimeout(guard); REC_ACTIVE = false; ACTIVE_REC = null; CUR_CANCEL = null;
+      rec.onresult = rec.onerror = rec.onend = rec.onstart = null; fn(v); };
+    const guard = setTimeout(()=>{ try{rec.stop();}catch(e){} setTimeout(()=>finish(reject,{error:'no-speech'}),800); }, 8000);
+    CUR_CANCEL = ()=>{ try{rec.stop();}catch(e){} finish(reject,{error:'cancelled'}); };
+    rec.onstart = ()=>{ REC_ACTIVE = true; };
     rec.onresult = e=>{
       heard = true;
       const alts = [];
@@ -72,35 +85,47 @@ function listenOnce(){
     rec.onerror = e=>finish(reject, e);
     rec.onend = ()=>{ if (!heard) finish(reject,{error:'no-speech'}); };
     ACTIVE_REC = rec;
-    try{ rec.start(); }catch(err){ finish(reject, {error:'start-failed'}); }
+    try{ rec.start(); }
+    catch(err){
+      // لو لسه شغالة من ضغطة قبل كده: نقفلها بهدوء ونرجع نحاول
+      REC = null; REC_ACTIVE = false;
+      finish(reject, {error:'start-failed'});
+    }
   });
 }
-/* كل ضغطة على المايك شغالة: بنقفل أي تسجيل قديم، ونعيد المحاولة أوتوماتيك مرة لو مسمعش حاجة */
+/* كل ضغطة على المايك شغالة. أي خطأ مؤقت (aborted / no-speech / start-failed) بنعيد المحاولة بهدوء من غير ما نظهر خطأ */
 async function listen(onRetry){
   if (!SR) throw {error:'stt-not-supported'};
-  if (LISTEN_BUSY){ stopListen(); await new Promise(r=>setTimeout(r,300)); }
+  if (LISTEN_BUSY){ try{ REC && REC.stop(); }catch(e){} await sleep(500); }
   LISTEN_BUSY = true;
   try{
     pauseAllAudio();
-    if (ACTIVE_REC){ try{ACTIVE_REC.abort();}catch(e){} ACTIVE_REC=null; await new Promise(r=>setTimeout(r,250)); }
+    await sleep(350);   // نسيب النظام يفضي المايك/الصوت
     let lastErr = null;
-    for (let attempt=0; attempt<3; attempt++){
+    const MAX = 3;
+    let nsRetries = 0;
+    const t0 = Date.now();
+    for (let attempt=0; attempt<MAX; attempt++){
       try{
         return await listenOnce();
       }catch(e){
         lastErr = e;
         const c = e && e.error;
-        const retryable = (c==='no-speech' || c==='start-failed');
-        if (!retryable || attempt===2) break;
-        if (onRetry) onRetry(attempt+1);
-        await new Promise(r=>setTimeout(r,350));
+        if (c==='cancelled') throw e;
+        const soft = (c==='aborted' || c==='start-failed');
+        const retryable = soft || c==='no-speech';
+        if (c==='no-speech' && ++nsRetries > 1) break;   // مرة واحدة بس لو مسمعش
+        if (!retryable || attempt===MAX-1 || Date.now()-t0 > 20000) break;
+        REC = null;                 // نسخة جديدة نضيفة بعد أي فشل
+        if (!soft && onRetry) onRetry(attempt+1);
+        await sleep(soft ? 600 : 350);
       }
     }
     throw lastErr || {error:'no-speech'};
   } finally { LISTEN_BUSY = false; }
 }
 let ACTIVE_REC = null;
-function stopListen(){ if (ACTIVE_REC){ try{ACTIVE_REC.abort();}catch(e){} } }
+function stopListen(){ try{ if (CUR_CANCEL) CUR_CANCEL(); else if (REC) REC.stop(); }catch(e){} }
 
 /* رسالة واضحة لكل سبب فشل — مفيش "مسمعتش حاجة" عامة تاني */
 function sttErrorMsg(e){
@@ -115,6 +140,11 @@ function sttErrorMsg(e){
       return 'المتصفح مش لاقي المايك — قفل أي تطبيق تاني بيستخدم المايك وجرب تاني.';
     case 'no-speech':
       return 'مسمعتش أي صوت — قرب من المايك واتكلم بصوت أعلى، ولو في ضوضاء روح مكان هادي.';
+    case 'cancelled':
+      return 'تمام، وقفت التسجيل. دوس 🎤 تاني لما تكون جاهز.';
+    case 'aborted':
+    case 'start-failed':
+      return 'المايك مشغول لحظة — دوس 🎤 تاني، ولو استمرت اكتب جملتك في الخانة تحت.';
     case 'stt-not-supported':
       return 'المتصفح ده مش بيدعم التعرف على الصوت — افتح التطبيق في متصفح كروم.';
     default:
@@ -174,7 +204,7 @@ document.querySelectorAll('.tabbtn').forEach(btn=>{
     btn.classList.add('active');
     document.querySelectorAll('.tab-page').forEach(p=>p.classList.add('hidden'));
     document.getElementById(btn.dataset.tab).classList.remove('hidden');
-    stopSpeak(); stopListen();
+    stopSpeak(); stopListen(); try{ if (LIST_AUDIO) LIST_AUDIO.pause(); }catch(e){}
     ['pron-audio','phon-audio'].forEach(id=>{
       const a = document.getElementById(id);
       if (a) try{ a.pause(); }catch(e){}
@@ -223,16 +253,27 @@ function buildPronList(){
     const card = document.createElement('div');
     card.className = 'card';
     const tag = s.sec==='everyday' ? LEVEL_NAMES[s.lvl] : (SEC_MAP[s.sec]? SEC_MAP[s.sec].title : '');
-    card.innerHTML = `<h3 class="en-sub" dir="ltr">${s.en}</h3>
+    card.innerHTML = `<button class="practice-btn" aria-label="تمرين">🎤 تمرين</button>
+      <h3 class="en-sub" dir="ltr">${s.en}</h3>
       <div class="sub">${s.ar} · ${tag}</div>
       ${prog[key] ? '<div class="done-mark">✔ اتقالت صح ('+prog[key]+'%)</div>' : ''}`;
-    card.onclick = ()=>{
-      if (!document.getElementById('pron-player').classList.contains('hidden') && pronState.list===list && pronState.idx===i){
-        playSentence(0.95); // لمسة تانية على نفس الجملة = كرر
-      } else openPronPlayer(list, i);
-    };
+    // لمسة على الجملة = تشغيل الصوت فورًا في مكانها (من غير أي سكرول)
+    card.onclick = ()=> playListClip(s, card);
+    // زرار صغير منفصل لفتح التمرين
+    card.querySelector('.practice-btn').onclick = ev=>{ ev.stopPropagation(); openPronPlayer(list, i); };
     box.appendChild(card);
   });
+}
+let LIST_AUDIO = null;
+function playListClip(s, card){
+  try{ if (LIST_AUDIO){ LIST_AUDIO.pause(); } }catch(e){}
+  stopSpeak();
+  document.querySelectorAll('#pron-list .card.playing').forEach(c=>c.classList.remove('playing'));
+  const pa = document.getElementById('pron-audio'); try{ pa.pause(); }catch(e){}
+  LIST_AUDIO = new Audio('./audio/' + s.sec + '/' + s.id + '.mp3');
+  card.classList.add('playing');
+  LIST_AUDIO.onended = LIST_AUDIO.onerror = ()=> card.classList.remove('playing');
+  LIST_AUDIO.play().catch(()=>{ card.classList.remove('playing'); speak(s.en, {rate:0.9}); });
 }
 function markSel(){
   const cs=[...document.querySelectorAll('#pron-list .card')];
@@ -394,6 +435,7 @@ document.getElementById('phon-close').onclick = ()=>{
   document.getElementById('phon-player').classList.add('hidden');
 };
 document.getElementById('phon-rec').onclick = async ()=>{
+  if (LISTEN_BUSY){ stopListen(); return; }
   if (!sttSupported()){
     document.getElementById('phon-rec-status').textContent =
       'التسجيل الصوتي مش مدعوم في المتصفح ده — جرّب كروم على أندرويد.';
@@ -404,7 +446,6 @@ document.getElementById('phon-rec').onclick = async ()=>{
   const status = document.getElementById('phon-rec-status');
   btn.classList.add('listening');
   status.textContent = 'بتسمعك... قول "' + p.word + '" 🎤';
-  stopSpeak();
   try{
     const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول "'+p.word+'" تاني 🎤'; });
     btn.classList.remove('listening');
@@ -423,6 +464,7 @@ document.getElementById('phon-rec').onclick = async ()=>{
 };
 
 document.getElementById('pron-rec').onclick = async ()=>{
+  if (LISTEN_BUSY){ stopListen(); return; }
   if (!sttSupported()){
     document.getElementById('pron-rec-status').textContent =
       'التسجيل الصوتي مش مدعوم في المتصفح ده — جرّب كروم على أندرويد.';
@@ -433,7 +475,6 @@ document.getElementById('pron-rec').onclick = async ()=>{
   const s = pronState.list[pronState.idx];
   btn.classList.add('listening');
   status.textContent = 'بتسمعك... اقول الجملة دلوقتي 🎤';
-  stopSpeak();
   try{
     const alts = await listen(n=>{ status.textContent='لسه بسمعك... قول الجملة 🎤 (محاولة '+(n+1)+')'; });
     btn.classList.remove('listening');
@@ -917,10 +958,10 @@ document.getElementById('chat-mic').onclick = async function(){
     return;
   }
   const btn = this;
+  if (LISTEN_BUSY){ stopListen(); return; }
   btn.classList.add('listening');
-  stopSpeak();
   try{
-    const alts = await listen(n=>{ addMsg('ai','لسه بسمعك... اتكلم 🎤'); });
+    const alts = await listen(n=>{ btn.title='لسه بسمعك...'; });
     btn.classList.remove('listening');
     let said = alts.length ? alts[0].text : '';
     if (chatState && chatState.drill && chatState.mode==='drill'){
@@ -930,7 +971,9 @@ document.getElementById('chat-mic').onclick = async function(){
     if (said) handleUserText(said); else addMsg('ai', sttErrorMsg({error:'no-speech'}));
   }catch(e){
     btn.classList.remove('listening');
-    addMsg('ai', sttErrorMsg(e));
+    if (e && e.error==='cancelled') return;
+    addMsg('ai', sttErrorMsg(e) + ' ✍️');
+    const ti=document.getElementById('chat-text'); if (ti) try{ ti.focus(); }catch(x){}
   }
 };
 
