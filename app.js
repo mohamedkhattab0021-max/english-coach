@@ -119,7 +119,7 @@ async function listen(onRetry, onInterim){
     const t0 = Date.now();
     for (let attempt=0; attempt<MAX; attempt++){
       try{
-        return await listenOnce(onInterim);
+        { const r = await listenOnce(onInterim); statInc('micOk'); return r; }
       }catch(e){
         lastErr = e;
         const c = e && e.error;
@@ -133,6 +133,7 @@ async function listen(onRetry, onInterim){
         await sleep(soft ? 600 : 350);
       }
     }
+    statInc('micFail'); statInc('err:'+((lastErr&&lastErr.error)||'no-speech'));
     throw lastErr || {error:'no-speech'};
   } finally { LISTEN_BUSY = false; }
 }
@@ -203,6 +204,15 @@ function alignWords(target, said){
 }
 
 /* التقدم المحفوظ */
+/* إحصائيات استخدام بسيطة على الجهاز (بتظهر في لوحة التحكم) */
+function statInc(k, scId){
+  try{
+    const st = JSON.parse(localStorage.getItem('ec_stats')||'{}'); st.c = st.c||{}; st.sc = st.sc||{}; st.days = st.days||{};
+    st.c[k] = (st.c[k]||0)+1; if (scId) st.sc[scId] = (st.sc[scId]||0)+1;
+    localStorage.setItem('ec_stats', JSON.stringify(st));
+  }catch(e){}
+}
+try{ const st0 = JSON.parse(localStorage.getItem('ec_stats')||'{}'); st0.days = st0.days||{}; st0.days[new Date().toISOString().slice(0,10)] = 1; localStorage.setItem('ec_stats', JSON.stringify(st0)); }catch(e){}
 const store = {
   get(){ try{ return JSON.parse(localStorage.getItem('ec_progress')||'{}'); }catch(e){ return {}; } },
   set(o){ localStorage.setItem('ec_progress', JSON.stringify(o)); },
@@ -284,8 +294,9 @@ function playListClip(s, card){
   stopSpeak();
   document.querySelectorAll('#pron-list .card.playing').forEach(c=>c.classList.remove('playing'));
   const pa = document.getElementById('pron-audio'); try{ pa.pause(); }catch(e){}
-  LIST_AUDIO = new Audio('./audio/' + s.sec + '/' + s.id + '.mp3');
   card.classList.add('playing');
+  if (s.noaudio){ speak(s.en, {rate:0.9}).then(()=>card.classList.remove('playing')); return; }
+  LIST_AUDIO = new Audio('./audio/' + (s.asec||s.sec) + '/' + s.id + '.mp3');
   LIST_AUDIO.onended = LIST_AUDIO.onerror = ()=> card.classList.remove('playing');
   LIST_AUDIO.play().catch(()=>{ card.classList.remove('playing'); speak(s.en, {rate:0.9}); });
 }
@@ -318,7 +329,7 @@ function renderPronSentence(){
   a.load();
   a.onloadeddata = ()=>{ pronState.hasAudio = true; };
   a.onerror = ()=>{ pronState.hasAudio = false; };
-  a.src = './audio/' + s.sec + '/' + s.id + '.mp3';
+  if (!s.noaudio) a.src = './audio/' + (s.asec||s.sec) + '/' + s.id + '.mp3';
 }
 function normWordsKeepPunct(s){ return s.split(/\s+/).filter(Boolean); }
 
@@ -807,6 +818,7 @@ function showScenarioPicker(catId){
   scrollChat();
 }
 function startScenario(sc){
+  statInc('scenariosStarted', sc.id);
   chatState.scenario = sc; chatState.step = 0; chatState.reprompts = 0; chatState.rightCount = 0;
   addMsg('ai', `${sc.icon} سيناريو: ${escapeHtml(sc.title)}`, `${sc.steps.length} جمل — ${LVL_TAG[sc.lvl]||''} — يلا نبدأ!`);
   askScenarioStep();
@@ -831,6 +843,7 @@ function handleScenarioAnswer(text){
     chatState.step++;
     chatState.reprompts = 0;
     if (chatState.step >= sc.steps.length){
+      statInc('scenariosDone');
       const pct = Math.round(100*chatState.rightCount/sc.steps.length);
       setTimeout(()=>{
         aiSay('Great job! Scenario complete.',
@@ -849,7 +862,7 @@ function handleScenarioAnswer(text){
       chatState.step++;
       chatState.reprompts = 0;
       if (chatState.step < sc.steps.length) setTimeout(askScenarioStep, 1600);
-      else setTimeout(()=>{ aiSay('Scenario complete!','خلصنا! جرب سيناريو تاني 👇'); showScenarioPicker(); }, 1600);
+      else { statInc('scenariosDone'); setTimeout(()=>{ aiSay('Scenario complete!','خلصنا! جرب سيناريو تاني 👇'); showScenarioPicker(); }, 1600); }
     } else {
       addMsg('ai', 'حاول تاني 🙂', '💡 ' + st.hint);
     }
@@ -1042,7 +1055,7 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v7';
+const APP_VERSION = 'v8';
 if ('serviceWorker' in navigator){
   const hadSW = !!navigator.serviceWorker.controller;
   let reloaded = false;
