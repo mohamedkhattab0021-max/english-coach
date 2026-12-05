@@ -1047,7 +1047,7 @@ document.getElementById('chat-mic').onclick = async function(){
 
 /* ================= قسم اكتب اللي تسمعه (إملاء) ================= */
 const DICT_AUDIO_SECS = new Set(['everyday','interviews','workplace','accounting','procurement','programming','travel','dailylife','shopping','health','restaurant','phone','emergency']);
-const dictState = {sec:'everyday', lvl:'kids', list:[], idx:0, round:1, revealed:false, done:0, helped:0, lastWrong:0, gen:0, typed:false, busy:0, roundTyped:false, typedEvents:0, roundStart:0};
+const dictState = {sec:'everyday', lvl:'kids', list:[], idx:0, round:1, revealed:false, done:0, helped:0, lastWrong:0, gen:0, typed:false, busy:0, roundTyped:false, typedEvents:0, typedChars:0, chunkAdd:false, prevVal:'', roundStart:0};
 let dictShowAll = false;
 const dictEl = id=>document.getElementById(id);
 
@@ -1119,11 +1119,13 @@ function updateDictRound(){
           : dictState.round===2 ? 'الجولة ٢ من ٣ · نص الحروف مخفي'
           : 'الجولة ٣ من ٣ · كل الحروف مخفية 🙈';
   r.textContent = t;
+  const show = dictEl('dict-show');
+  if (show) show.classList.toggle('hidden', dictState.round > 1);
 }
 function loadDictSentence(){
   const s = dictState.list[dictState.idx]; if (!s) return;
   dictState.round=1; dictState.revealed=false; dictState.lastWrong=0; dictState.typed=false;
-  dictState.roundTyped=false; dictState.typedEvents=0; dictState.roundStart=Date.now();
+  dictState.roundTyped=false; dictState.typedEvents=0; dictState.typedChars=0; dictState.chunkAdd=false; dictState.prevVal=''; dictState.roundStart=Date.now();
   const inp = dictEl('dict-input'); inp.value=''; inp.disabled=false;
   try{ inp.blur(); }catch(e){}
   inp.placeholder = 'اكتب الجملة زي ما هي...';
@@ -1215,10 +1217,12 @@ function checkDict(){
   dictState.busy = now;
   const inp = dictEl('dict-input');
   const val = inp.value.trim();
-  const needEvents = Math.min(3, Math.max(1, Math.floor(normDictText(s.en).replace(/ /g,'').length/4)));
-  if (dictState.typedEvents < needEvents){
-    inp.value=''; dictState.typed=false; dictState.roundTyped=false; renderDictMask();
-    dictMsg('اكتب الجملة بإيدك حرف حرف ✍️ مش هينفع تتحط مرة واحدة.', 'bad'); return;
+  const lettersNeeded = normDictText(s.en).replace(/ /g,'').length;
+  if (dictState.chunkAdd || dictState.typedChars < lettersNeeded){
+    inp.value=''; dictState.typed=false; dictState.roundTyped=false;
+    dictState.typedEvents=0; dictState.typedChars=0; dictState.chunkAdd=false; dictState.prevVal='';
+    renderDictMask();
+    dictMsg('اكتب الجملة بإيدك حرف حرف ✍️ مفيش لصق ولا إكمال تلقائي.', 'bad'); return;
   }
   if (!val || !dictState.typed || !dictState.roundTyped){
     inp.value=''; dictState.typed=false; dictState.roundTyped=false; renderDictMask();
@@ -1233,6 +1237,9 @@ function checkDict(){
       dictState.typed=false;
       dictState.roundTyped=false;
       dictState.typedEvents=0;
+      dictState.typedChars=0;
+      dictState.chunkAdd=false;
+      dictState.prevVal='';
       dictState.roundStart=Date.now();
       inp.value='';
       try{ inp.blur(); }catch(e){}
@@ -1259,7 +1266,7 @@ function checkDict(){
     showDictNext('الجملة اللي بعدها ›');
     return;
   }
-  if (!dictState.revealed){
+  if (dictState.round === 1 && !dictState.revealed){
     dictState.revealed = true;
     dictState.helped++;
     renderDictMask();
@@ -1371,14 +1378,30 @@ function initDictUI(){
     const inp = dictEl('dict-input');
     const s = dictState.list[dictState.idx];
     const val = inp.value;
+    const added = val.length - (dictState.prevVal || '').length;
+    dictState.prevVal = val;
+    if (added > 1){
+      inp.value = '';
+      dictState.prevVal = '';
+      dictState.chunkAdd = true;
+      dictState.typed = false;
+      dictState.roundTyped = false;
+      renderDictMask();
+      dictMsg('اكتب الجملة بإيدك حرف حرف ✍️ مفيش لصق ولا إكمال تلقائي.', 'bad');
+      return;
+    }
     if (dictState.typedEvents === 0 && s && val.trim() && normDictText(val) === normDictText(s.en)){
       inp.value = '';
+      dictState.prevVal = '';
       dictState.typed = false;
       dictState.roundTyped = false;
       renderDictMask();
       dictMsg('اكتب الجملة بإيدك ✍️ الخانة اتملت لوحدها، امسحها واكتبها من جديد.', 'bad');
       return;
     }
+    if (added === 1) dictState.typedChars++;
+    const mEl = dictEl('dict-msg');
+    if (added === 1 && mEl && mEl.classList.contains('bad')) dictMsg('');
     if (val.trim()){ dictState.typed = true; dictState.roundTyped = true; }
     dictState.typedEvents++;
     renderDictMask();
@@ -1402,7 +1425,7 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v13';
+const APP_VERSION = 'v14';
 dictShowVersion();
 async function healStaleBuild(){
   try{
