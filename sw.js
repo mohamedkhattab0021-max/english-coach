@@ -1,4 +1,4 @@
-const CACHE = 'etkalem-v13';
+const CACHE = 'etkalem-v14';
 const CORE = [
   './', './index.html', './style.css', './app.js', './data.js', './scenarios.js', './admin.js', './sentences-extra.js', './config.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
