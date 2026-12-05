@@ -1110,6 +1110,9 @@ function startDictSession(){
   dictEl('dict-player').classList.remove('hidden');
   loadDictSentence();
 }
+function dictShowVersion(){
+  document.querySelectorAll('.dict-ver').forEach(el=>{ el.textContent = 'النسخة ' + APP_VERSION; });
+}
 function updateDictRound(){
   const r = dictEl('dict-round'); if (!r) return;
   const t = dictState.round===1 ? 'الجولة ١ من ٣ · الجملة ظاهرة — اسمع ٣ مرات واكتبها'
@@ -1212,6 +1215,11 @@ function checkDict(){
   dictState.busy = now;
   const inp = dictEl('dict-input');
   const val = inp.value.trim();
+  const needEvents = Math.min(3, Math.max(1, Math.floor(normDictText(s.en).replace(/ /g,'').length/4)));
+  if (dictState.typedEvents < needEvents){
+    inp.value=''; dictState.typed=false; dictState.roundTyped=false; renderDictMask();
+    dictMsg('اكتب الجملة بإيدك حرف حرف ✍️ مش هينفع تتحط مرة واحدة.', 'bad'); return;
+  }
   if (!val || !dictState.typed || !dictState.roundTyped){
     inp.value=''; dictState.typed=false; dictState.roundTyped=false; renderDictMask();
     dictMsg('اكتب الجملة الأول ✍️ مفيش انتقال من غير كتابة.', 'bad'); return;
@@ -1232,8 +1240,8 @@ function checkDict(){
       const rev0 = dictEl('dict-reveal'); rev0.classList.add('hidden'); rev0.innerHTML='';
       updateDictRound(); renderDictMask();
       dictMsg((dictState.round===2
-        ? 'صح! 👏 دلوقتي هنخفي نص الحروف: <b dir="ltr">'+dictEsc(s.en)+'</b><br>كل حرف تكتبه صح بيظهر، والغلط بيطلعلك تنبيه.'
-        : 'تمام! 💪 دي الجملة: <b dir="ltr">'+dictEsc(s.en)+'</b><br>الجولة الأخيرة: كل الحروف مخفية. اسمعها واكتبها.'), 'ok');
+        ? 'صح! 👏 الجولة التانية: نص الحروف ظاهر. اكتب الجملة تاني بنفسك.'
+        : 'تمام! 💪 الجولة الأخيرة: كل الحروف مخفية. اسمعها واكتبها.'), 'ok');
       setTimeout(()=>playDictSeq(3, false), 500);
       return;
     }
@@ -1394,7 +1402,19 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v12';
+const APP_VERSION = 'v13';
+dictShowVersion();
+async function healStaleBuild(){
+  try{
+    const stored = localStorage.getItem('appVer');
+    localStorage.setItem('appVer', APP_VERSION);
+    if (stored && stored !== APP_VERSION){
+      await forceFresh();
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
 async function forceFresh(){
   try{
     if ('serviceWorker' in navigator){
@@ -1430,7 +1450,7 @@ if ('serviceWorker' in navigator){
     if (!hadSW || reloaded) return; reloaded = true; location.reload();
   });
   window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
-    .then(r=>{ r.update(); setTimeout(checkVersion, 1500); }).catch(()=>{}));
+    .then(r=>{ r.update(); healStaleBuild().then(h=>{ if(!h) setTimeout(checkVersion, 1500); }); }).catch(()=>{}));
   setInterval(()=>{ if (document.visibilityState==='visible') checkVersion(); }, 120000);
   document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') checkVersion(); });
 }
