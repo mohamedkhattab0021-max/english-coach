@@ -1399,7 +1399,7 @@ function initDictUI(){
       dictMsg('اكتب الجملة بإيدك ✍️ الخانة اتملت لوحدها، امسحها واكتبها من جديد.', 'bad');
       return;
     }
-    if (added === 1) dictState.typedChars++;
+    if (added === 1){ dictState.typedChars++; dictState.chunkAdd = false; }
     const mEl = dictEl('dict-msg');
     if (added === 1 && mEl && mEl.classList.contains('bad')) dictMsg('');
     if (val.trim()){ dictState.typed = true; dictState.roundTyped = true; }
@@ -1425,7 +1425,7 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v14';
+const APP_VERSION = 'v15';
 dictShowVersion();
 async function healStaleBuild(){
   try{
