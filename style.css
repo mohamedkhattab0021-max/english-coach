@@ -218,3 +218,37 @@ button,.tabbtn,.chip,.card,.big-btn,.mid-btn,.rec-btn,.ghost-btn,.phon-card{-web
 .practice-btn{position:absolute;top:10px;right:10px;border:2px solid #2ec4b6;background:#fff;color:#1a8f84;border-radius:999px;padding:4px 10px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 .ver{display:inline-block;font-size:.7rem;opacity:.7;background:rgba(255,255,255,.55);border-radius:8px;padding:0 6px;margin-inline-start:4px;direction:ltr}
 .grp-label{flex-basis:100%;width:100%;text-align:center;font-size:.8rem;color:var(--muted,#888);margin:6px 0 0}
+
+/* قسم اكتب اللي تسمعه (إملاء) */
+.tabbtn[data-tab="tab-dict"].active{background:#e8793b}
+.dict-start{text-align:center;background:var(--bg2);border:3px solid #ffe0b8;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.dict-info{color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:14px}
+.dict-info b{color:#b35c1e}
+.dict-round{display:inline-block;background:var(--card2);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:#b35c1e;margin-bottom:10px}
+.dict-chips{margin-top:16px}
+.dict-mask{font-family:'Fredoka','Cairo',sans-serif;font-size:1.35rem;line-height:1.9;font-weight:600;text-align:left;min-height:54px;word-break:break-word}
+.dict-mask .dword{display:inline-block;background:rgba(255,255,255,.72);border-radius:10px;padding:2px 5px;margin:0 6px 6px 0;white-space:nowrap}
+.dict-mask.long{font-size:1.1rem}
+.dict-mask .mch{display:inline-block;min-width:.6em;text-align:center;padding:0 1px;margin:0 1.5px;border-radius:5px;transition:color .12s,background .12s}
+.dict-mask .mch.off{color:#c9b99b;background:#f7eddc}
+.dict-mask .mch.on{color:#1d7d74;background:#e7f8f5}
+.dict-mask .mch.punct{color:#c0b299;min-width:.3em}
+.dict-input-row{display:flex;gap:8px;margin-top:12px;align-items:stretch}
+.dict-input-row input{flex:1;min-width:0;border:3px solid #ffe0b8;border-radius:16px;padding:12px 14px;font-size:1rem;font-family:'Cairo',sans-serif;background:#fff;color:var(--text)}
+.dict-input-row input:focus{outline:none;border-color:var(--accent2)}
+.dict-input-row .big-btn{flex:0 0 auto;padding:12px 18px;font-size:1rem;white-space:nowrap}
+.dict-msg{margin-top:12px;font-size:.9rem;line-height:1.85;min-height:22px}
+.dict-msg.ok{color:var(--right);font-weight:700}
+.dict-msg.bad{color:#b35c1e;font-weight:600}
+.dict-msg .dict-next{margin-top:10px;display:block;width:100%}
+.dict-reveal{margin-top:2px;background:#fff;border:2px dashed #ffc9a3;border-radius:14px;padding:10px 12px;text-align:center}
+.dict-reveal .en{font-size:1.15rem;font-weight:700;color:#1d7d74;direction:ltr;text-align:left}
+.dict-reveal .ar{color:var(--muted);font-size:.9rem;margin-top:4px}
+.dict-summary{text-align:center;line-height:2;font-size:.95rem}
+.dict-summary .dict-sum-big{font-size:1.25rem;font-weight:800;color:#b35c1e;margin-bottom:6px}
+.dict-summary .controls{margin-top:10px}
+.dict-mask.listen{display:flex;align-items:center;justify-content:center;min-height:86px}
+.dict-listen{font-size:1rem;color:var(--muted);font-weight:700}
+.dict-input-row input.warn{border-color:var(--wrong);background:#ffecec;animation:dshake .3s}
+@keyframes dshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.dict-audio-note{font-size:.8rem;color:#b35c1e;font-weight:700;margin-top:6px;text-align:center;min-height:18px}

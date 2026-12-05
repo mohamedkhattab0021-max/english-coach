@@ -27,6 +27,9 @@ const TEXT_FIELDS = [
   ['#tab-pron .section-head p','وصف صفحة الجمل'],
   ['#tab-gram h2','عنوان صفحة الجرامر'],
   ['#tab-gram .section-head p','وصف صفحة الجرامر'],
+  ['.tabbtn[data-tab="tab-dict"] span','اسم تبويب اكتب'],
+  ['#tab-dict h2','عنوان صفحة اكتب اللي تسمعه'],
+  ['#tab-dict .section-head p','وصف صفحة اكتب اللي تسمعه'],
   ['#tab-chat h2','عنوان صفحة المحادثة'],
   ['#tab-chat .section-head p','وصف صفحة المحادثة'],
 ];
@@ -96,6 +99,7 @@ function applyAll(){
 }
 function rebuildUI(){
   try{ buildPronChips(); buildPronList(); }catch(e){}
+  try{ dictChips(); dictInfo(); }catch(e){}
   try{ if (!chatState.scenario && chatState.mode==='scenario') startChatMode(); }catch(e){}
 }
 applyAll(); rebuildUI();

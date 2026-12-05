@@ -50,7 +50,7 @@ const sleep = ms=>new Promise(r=>setTimeout(r,ms));
 function pauseAllAudio(){
   // مانلغيش النطق إلا لو شغال فعلًا (الإلغاء قبل المايك مباشرة بيعمل aborted على أندرويد)
   try{ if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); }catch(e){}
-  ['pron-audio','phon-audio'].forEach(id=>{ const a=document.getElementById(id); if(a) try{a.pause();}catch(e){} });
+  ['pron-audio','phon-audio','dict-audio'].forEach(id=>{ const a=document.getElementById(id); if(a) try{a.pause();}catch(e){} });
 }
 function getRec(){
   if (REC) return REC;
@@ -227,7 +227,8 @@ document.querySelectorAll('.tabbtn').forEach(btn=>{
     document.querySelectorAll('.tab-page').forEach(p=>p.classList.add('hidden'));
     document.getElementById(btn.dataset.tab).classList.remove('hidden');
     stopSpeak(); stopListen(); try{ if (LIST_AUDIO) LIST_AUDIO.pause(); }catch(e){}
-    ['pron-audio','phon-audio'].forEach(id=>{
+    try{ stopDictAudio(); }catch(e){}
+    ['pron-audio','phon-audio','dict-audio'].forEach(id=>{
       const a = document.getElementById(id);
       if (a) try{ a.pause(); }catch(e){}
     });
@@ -1045,7 +1046,300 @@ document.getElementById('chat-mic').onclick = async function(){
   }
 };
 
+/* ================= قسم اكتب اللي تسمعه (إملاء) ================= */
+const DICT_AUDIO_SECS = new Set(['everyday','interviews','workplace','accounting','procurement','programming','travel','dailylife','shopping','health','restaurant','phone','emergency']);
+const dictState = {sec:'everyday', lvl:'kids', list:[], idx:0, round:1, revealed:false, done:0, helped:0, lastWrong:0, gen:0};
+let dictShowAll = false;
+const dictEl = id=>document.getElementById(id);
+
+function dictPool(){
+  return SENTENCES.filter(s=> s.sec===dictState.sec && (dictState.sec!=='everyday' || s.lvl===dictState.lvl));
+}
+function dictHasClip(s){ return !s.noaudio && DICT_AUDIO_SECS.has(s.asec||s.sec); }
+function dictChips(){
+  const box = dictEl('dict-sections'); if (!box) return;
+  box.innerHTML='';
+  let lastGrp='';
+  SECTIONS.forEach(sec=>{
+    if (!dictShowAll && sec.grp) return;
+    if (sec.grp && sec.grp!==lastGrp){ lastGrp=sec.grp; const h=document.createElement('div'); h.className='grp-label'; h.textContent='— '+sec.grp+' —'; box.appendChild(h); }
+    const b=document.createElement('button');
+    b.className='chip'+(dictState.sec===sec.id?' active':'');
+    b.textContent=sec.icon+' '+sec.title;
+    b.onclick=()=>{ dictState.sec=sec.id; dictChips(); dictInfo(); };
+    box.appendChild(b);
+  });
+  if (SECTIONS.some(s=>s.grp)){
+    const more=document.createElement('button');
+    more.className='chip dict-more';
+    more.textContent = dictShowAll ? '➖ تخصصات أقل' : '➕ باقي التخصصات';
+    more.onclick=()=>{ dictShowAll=!dictShowAll; dictChips(); };
+    box.appendChild(more);
+  }
+  const lv = dictEl('dict-levels'); if (!lv) return;
+  lv.innerHTML='';
+  if (dictState.sec==='everyday'){
+    [['kids','أطفال 👶'],['beginner','مبتدئ'],['intermediate','متوسط'],['advanced','متقدم']].forEach(([id,name])=>{
+      const b=document.createElement('button');
+      b.className='chip'+(dictState.lvl===id?' active':'');
+      b.textContent=name;
+      b.onclick=()=>{ dictState.lvl=id; dictChips(); dictInfo(); };
+      lv.appendChild(b);
+    });
+  }
+}
+function dictInfo(){
+  const info = dictEl('dict-info'); if (!info) return;
+  const pool = dictPool();
+  const clips = pool.filter(dictHasClip).length;
+  let html = '<b>'+pool.length+'</b> جملة في القسم ده';
+  if (clips) html += ' · <b>'+clips+'</b> بصوت مسجّل';
+  if (clips < pool.length) html += '<br><small>الجمل اللي من غير تسجيل بتتنطق بصوت المتصفح (محتاجة نت).</small>';
+  info.innerHTML = html;
+}
+function startDictSession(){
+  const pool = dictPool();
+  if (!pool.length){ dictEl('dict-info').textContent='مفيش جمل في القسم ده.'; return; }
+  const shuffled = pool.slice();
+  for (let i=shuffled.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=shuffled[i]; shuffled[i]=shuffled[j]; shuffled[j]=t; }
+  dictState.list = shuffled.slice(0, Math.min(10, shuffled.length));
+  dictState.idx=0; dictState.round=1; dictState.revealed=false; dictState.done=0; dictState.helped=0;
+  dictEl('dict-start').classList.add('hidden');
+  dictEl('dict-done').classList.add('hidden');
+  document.querySelectorAll('.dict-chips').forEach(el=>el.classList.add('hidden'));
+  const head=document.querySelector('#tab-dict .section-head'); if (head) head.classList.add('hidden');
+  dictEl('dict-player').classList.remove('hidden');
+  loadDictSentence();
+}
+function updateDictRound(){
+  const r = dictEl('dict-round'); if (!r) return;
+  const t = dictState.round===1 ? 'الجولة ١ من ٣ · اسمع واكتب من غير ما تشوف'
+          : dictState.round===2 ? 'الجولة ٢ من ٣ · نص الحروف ظاهرة'
+          : 'الجولة ٣ من ٣ · كل الحروف مخفية 🙈';
+  r.textContent = t;
+}
+function loadDictSentence(){
+  const s = dictState.list[dictState.idx]; if (!s) return;
+  dictState.round=1; dictState.revealed=false; dictState.lastWrong=0;
+  const inp = dictEl('dict-input'); inp.value=''; inp.disabled=false;
+  inp.placeholder = 'اكتب اللي سمعته...';
+  const rev = dictEl('dict-reveal'); rev.classList.add('hidden'); rev.innerHTML='';
+  const note = dictEl('dict-audio-note'); if (note) note.textContent='';
+  dictMsg('');
+  dictEl('dict-counter').textContent = 'جملة '+(dictState.idx+1)+' من '+dictState.list.length;
+  updateDictRound();
+  renderDictMask();
+  setTimeout(()=>playDictSeq(3, false), 250);
+}
+function renderDictMask(){
+  const s = dictState.list[dictState.idx]; if (!s) return;
+  const box = dictEl('dict-mask'); if (!box) return;
+  if (dictState.round===1 && !dictState.revealed){
+    box.classList.remove('long');
+    box.classList.add('listen');
+    box.innerHTML = '<div class="dict-listen">🎧 اسمع الجملة واكتبها</div>';
+    return;
+  }
+  box.classList.remove('listen');
+  const words = (s.en||'').trim().split(/\s+/);
+  const typedWords = (dictEl('dict-input').value||'').trim().split(/\s+/);
+  const isLetter = ch=>/[A-Za-z]/.test(ch);
+  box.classList.toggle('long', (s.en||'').length > 46);
+  box.innerHTML='';
+  words.forEach((w,wi)=>{
+    const ws=document.createElement('span'); ws.className='dword';
+    const typedLetters = (typedWords[wi]||'').replace(/[^A-Za-z]/g,'');
+    let li=0;
+    for (const ch of w){
+      const sp=document.createElement('span');
+      if (isLetter(ch)){
+        const typed = typedLetters[li];
+        const hint = dictState.round===2 && li%2===0;
+        li++;
+        const on = dictState.revealed || hint || (typed && typed.toLowerCase()===ch.toLowerCase());
+        sp.className = 'mch ' + (on?'on':'off');
+        sp.textContent = on ? ch : '_';
+      } else {
+        sp.className='mch punct';
+        sp.textContent = ch;
+      }
+      ws.appendChild(sp);
+    }
+    box.appendChild(ws);
+  });
+}
+function dictWrongCount(){
+  const s = dictState.list[dictState.idx]; if (!s) return 0;
+  const words = (s.en||'').trim().split(/\s+/);
+  const typedWords = (dictEl('dict-input').value||'').trim().split(/\s+/);
+  let n=0;
+  words.forEach((w,wi)=>{
+    const tl=[...w].filter(c=>/[A-Za-z]/.test(c));
+    const pl=[...(typedWords[wi]||'')].filter(c=>/[A-Za-z]/.test(c));
+    for (let i=0;i<pl.length;i++){
+      if (i>=tl.length || pl[i].toLowerCase()!==tl[i].toLowerCase()) n++;
+    }
+  });
+  return n;
+}
+function normDictText(str){
+  return (str||'').toLowerCase()
+    .replace(/[\u2019\u2018]/g,"'")
+    .replace(/[^a-z0-9' ]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function dictMsg(html, cls){
+  const el = dictEl('dict-msg'); if (!el) return;
+  el.className = 'dict-msg' + (cls?' '+cls:'');
+  el.innerHTML = html || '';
+}
+function dictWarn(){
+  const inp = dictEl('dict-input');
+  inp.classList.remove('warn'); void inp.offsetWidth; inp.classList.add('warn');
+  dictMsg('الحرف ده مش صح ✋ ركز في اللي سمعته وجرّب تاني', 'bad');
+  setTimeout(()=>inp.classList.remove('warn'), 700);
+}
+function showDictNext(label){
+  const m = dictEl('dict-msg');
+  const b = document.createElement('button');
+  b.className='big-btn dict-next';
+  b.textContent=label;
+  b.onclick=()=>nextDictSentence();
+  m.appendChild(b);
+}
+function checkDict(){
+  const s = dictState.list[dictState.idx]; if (!s) return;
+  const inp = dictEl('dict-input');
+  const val = inp.value.trim();
+  if (!val){ dictMsg('اكتب الجملة الأول ✍️'); return; }
+  const ok = normDictText(val) === normDictText(s.en);
+  if (ok){
+    if (dictState.round < 3){
+      dictState.round++;
+      dictState.revealed=false;
+      dictState.lastWrong=0;
+      inp.value='';
+      const rev0 = dictEl('dict-reveal'); rev0.classList.add('hidden'); rev0.innerHTML='';
+      updateDictRound(); renderDictMask();
+      dictMsg(dictState.round===2
+        ? 'صح! 👏 دلوقتي هنوريك نص الحروف، وكل حرف تكتبه صح بيظهر.'
+        : 'تمام! 💪 الجولة الأخيرة: كل الحروف مخفية. اسمعها تاني واكتبها.', 'ok');
+      setTimeout(()=>playDictSeq(3, false), 500);
+      return;
+    }
+    dictState.done++;
+    store.patch('dict', {[s.id]: 3});
+    statInc('dict');
+    renderDictMask();
+    dictMsg('ممتاز! 🎉 الجملة اتكتبت صح في التلات جولات.', 'ok');
+    showDictNext('الجملة اللي بعدها ›');
+    return;
+  }
+  if (!dictState.revealed){
+    dictState.revealed = true;
+    dictState.helped++;
+    renderDictMask();
+    const rev = dictEl('dict-reveal');
+    rev.classList.remove('hidden');
+    rev.innerHTML='';
+    const en=document.createElement('div'); en.className='en'; en.textContent=s.en;
+    const ar=document.createElement('div'); ar.className='ar'; ar.textContent=s.ar||'';
+    rev.appendChild(en); rev.appendChild(ar);
+    dictMsg('قربت! دي الجملة كاملة 👆 اكتبها زي ما هي وكمّل.', 'bad');
+    try{ inp.focus(); }catch(e){}
+    return;
+  }
+  dictMsg('لسه مش مظبوطة. بص على الجملة فوق واكتبها بالظبط زي ما هي ✍️', 'bad');
+}
+function nextDictSentence(){
+  dictState.idx++;
+  if (dictState.idx >= dictState.list.length){ finishDict(); return; }
+  loadDictSentence();
+}
+function finishDict(){
+  stopDictAudio();
+  dictEl('dict-player').classList.add('hidden');
+  const head=document.querySelector('#tab-dict .section-head'); if (head) head.classList.remove('hidden');
+  const d = dictEl('dict-done');
+  d.classList.remove('hidden');
+  const n = dictState.list.length, helped = dictState.helped;
+  const clean = Math.max(0, n - helped);
+  d.innerHTML = '<div class="dict-summary"><div class="dict-sum-big">🎉 خلصت الجلسة!</div>' +
+    '<div>'+n+' جملة · '+clean+' من غير مساعدة · '+helped+' شفت فيهم الجملة</div>' +
+    '<div class="controls"><button class="big-btn" id="dict-again">🔁 جلسة جديدة</button></div>' +
+    '<div class="controls"><button class="mid-btn" id="dict-back">‹ رجوع للأقسام</button></div></div>';
+  dictEl('dict-again').onclick=()=>startDictSession();
+  dictEl('dict-back').onclick=()=>closeDictPlayer();
+}
+function stopDictAudio(){
+  dictState.gen++;
+  const a = dictEl('dict-audio'); if (a) try{ a.pause(); }catch(e){}
+  const note = dictEl('dict-audio-note'); if (note) note.textContent='';
+  stopSpeak();
+}
+function closeDictPlayer(){
+  stopDictAudio();
+  dictEl('dict-player').classList.add('hidden');
+  dictEl('dict-done').classList.add('hidden');
+  dictEl('dict-start').classList.remove('hidden');
+  document.querySelectorAll('.dict-chips').forEach(el=>el.classList.remove('hidden'));
+  const head=document.querySelector('#tab-dict .section-head'); if (head) head.classList.remove('hidden');
+  dictInfo();
+}
+function dictPlayOnce(slow){
+  return new Promise(resolve=>{
+    const s = dictState.list[dictState.idx];
+    const a = dictEl('dict-audio');
+    if (!s || !a){ resolve(); return; }
+    const rate = slow ? 0.6 : 0.95;
+    stopSpeak();
+    if (!dictHasClip(s)){ speak(s.en, {rate:rate}).then(resolve); return; }
+    const src = './audio/' + (s.asec||s.sec) + '/' + s.id + '.mp3';
+    let done=false;
+    const fin=()=>{ if (done) return; done=true; a.onended=null; a.onerror=null; resolve(); };
+    a.onended = fin;
+    a.onerror = ()=>{ fin(); speak(s.en, {rate:rate}); };
+    if (a.getAttribute('src') !== src){ a.src = src; }
+    a.playbackRate = slow ? 0.65 : 1;
+    try{ a.currentTime = 0; }catch(e){}
+    const p = a.play();
+    if (p && p.catch) p.catch(()=>{ fin(); speak(s.en, {rate:rate}); });
+    setTimeout(fin, 15000);
+  });
+}
+async function playDictSeq(times, slow){
+  const gen = ++dictState.gen;
+  const note = dictEl('dict-audio-note');
+  for (let i=0;i<times;i++){
+    if (gen !== dictState.gen) return;
+    if (note && times>1) note.textContent = '🔊 مرة ' + (i+1) + ' من ' + times;
+    await dictPlayOnce(slow);
+    if (gen !== dictState.gen) return;
+    if (i < times-1) await sleep(500);
+  }
+  if (note && gen === dictState.gen) note.textContent = '';
+}
+function initDictUI(){
+  if (!dictEl('dict-go')) return;
+  dictChips(); dictInfo();
+  dictEl('dict-go').onclick = startDictSession;
+  dictEl('dict-close').onclick = closeDictPlayer;
+  dictEl('dict-play').onclick = ()=>playDictSeq(3, false);
+  dictEl('dict-slow').onclick = ()=>playDictSeq(1, true);
+  dictEl('dict-check').onclick = checkDict;
+  dictEl('dict-input').addEventListener('input', ()=>{
+    renderDictMask();
+    const w = dictWrongCount();
+    if (dictState.round>=2 && !dictState.revealed && w > dictState.lastWrong) dictWarn();
+    dictState.lastWrong = w;
+  });
+  dictEl('dict-input').addEventListener('keydown', e=>{
+    if (e.key === 'Enter'){ e.preventDefault(); checkDict(); }
+  });
+}
+
 /* ================= تشغيل ================= */
+initDictUI();
 buildPhonGrid();
 buildPronChips();
 buildPronList();
@@ -1055,7 +1349,7 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v9';
 if ('serviceWorker' in navigator){
   const hadSW = !!navigator.serviceWorker.controller;
   let reloaded = false;
