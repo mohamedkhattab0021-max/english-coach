@@ -1113,8 +1113,8 @@ function startDictSession(){
 }
 function updateDictRound(){
   const r = dictEl('dict-round'); if (!r) return;
-  const t = dictState.round===1 ? 'الجولة ١ من ٣ · اسمع واكتب من غير ما تشوف'
-          : dictState.round===2 ? 'الجولة ٢ من ٣ · نص الحروف ظاهرة'
+  const t = dictState.round===1 ? 'الجولة ١ من ٣ · الجملة ظاهرة — اسمع ٣ مرات واكتبها'
+          : dictState.round===2 ? 'الجولة ٢ من ٣ · نص الحروف مخفي'
           : 'الجولة ٣ من ٣ · كل الحروف مخفية 🙈';
   r.textContent = t;
 }
@@ -1122,7 +1122,7 @@ function loadDictSentence(){
   const s = dictState.list[dictState.idx]; if (!s) return;
   dictState.round=1; dictState.revealed=false; dictState.lastWrong=0; dictState.typed=false;
   const inp = dictEl('dict-input'); inp.value=''; inp.disabled=false;
-  inp.placeholder = 'اكتب اللي سمعته...';
+  inp.placeholder = 'اكتب الجملة زي ما هي...';
   const rev = dictEl('dict-reveal'); rev.classList.add('hidden'); rev.innerHTML='';
   const note = dictEl('dict-audio-note'); if (note) note.textContent='';
   dictMsg('');
@@ -1134,12 +1134,6 @@ function loadDictSentence(){
 function renderDictMask(){
   const s = dictState.list[dictState.idx]; if (!s) return;
   const box = dictEl('dict-mask'); if (!box) return;
-  if (dictState.round===1 && !dictState.revealed){
-    box.classList.remove('long');
-    box.classList.add('listen');
-    box.innerHTML = '<div class="dict-listen">🎧 اسمع الجملة واكتبها</div>';
-    return;
-  }
   box.classList.remove('listen');
   const words = (s.en||'').trim().split(/\s+/);
   const typedWords = (dictEl('dict-input').value||'').trim().split(/\s+/);
@@ -1156,7 +1150,7 @@ function renderDictMask(){
         const typed = typedLetters[li];
         const hint = dictState.round===2 && li%2===0;
         li++;
-        const on = dictState.revealed || hint || (typed && typed.toLowerCase()===ch.toLowerCase());
+        const on = dictState.revealed || dictState.round===1 || hint || (typed && typed.toLowerCase()===ch.toLowerCase());
         sp.className = 'mch ' + (on?'on':'off');
         sp.textContent = on ? ch : '_';
       } else {
@@ -1229,7 +1223,7 @@ function checkDict(){
       const rev0 = dictEl('dict-reveal'); rev0.classList.add('hidden'); rev0.innerHTML='';
       updateDictRound(); renderDictMask();
       dictMsg((dictState.round===2
-        ? 'صح! 👏 دي الجملة: <b dir="ltr">'+dictEsc(s.en)+'</b><br>دلوقتي هنخفي نص الحروف، وكل حرف تكتبه صح بيظهر.'
+        ? 'صح! 👏 دلوقتي هنخفي نص الحروف: <b dir="ltr">'+dictEsc(s.en)+'</b><br>كل حرف تكتبه صح بيظهر، والغلط بيطلعلك تنبيه.'
         : 'تمام! 💪 دي الجملة: <b dir="ltr">'+dictEsc(s.en)+'</b><br>الجولة الأخيرة: كل الحروف مخفية. اسمعها واكتبها.'), 'ok');
       setTimeout(()=>playDictSeq(3, false), 500);
       return;
@@ -1335,6 +1329,18 @@ async function playDictSeq(times, slow){
   }
   if (note && gen === dictState.gen) note.textContent = '';
 }
+function showDictSentence(){
+  const s = dictState.list[dictState.idx]; if (!s) return;
+  dictState.revealed = true;
+  renderDictMask();
+  const rev = dictEl('dict-reveal');
+  rev.classList.remove('hidden'); rev.innerHTML='';
+  const en=document.createElement('div'); en.className='en'; en.textContent=s.en;
+  const ar=document.createElement('div'); ar.className='ar'; ar.textContent=s.ar||'';
+  rev.appendChild(en); rev.appendChild(ar);
+  dictMsg('دي الجملة كاملة 👆 اكتبها زي ما هي وكمّل.', 'ok');
+  try{ dictEl('dict-input').focus(); }catch(e){}
+}
 function initDictUI(){
   if (!dictEl('dict-go')) return;
   dictChips(); dictInfo();
@@ -1343,6 +1349,7 @@ function initDictUI(){
   dictEl('dict-play').onclick = ()=>playDictSeq(3, false);
   dictEl('dict-slow').onclick = ()=>playDictSeq(1, true);
   dictEl('dict-check').onclick = checkDict;
+  if (dictEl('dict-show')) dictEl('dict-show').onclick = showDictSentence;
   dictEl('dict-input').addEventListener('input', ()=>{
     if (dictEl('dict-input').value.trim()) dictState.typed = true;
     renderDictMask();
@@ -1366,7 +1373,35 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v10';
+const APP_VERSION = 'v11';
+async function forceFresh(){
+  try{
+    if ('serviceWorker' in navigator){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r=>r.unregister().catch(()=>{})));
+    }
+    if (window.caches){
+      const ks = await caches.keys();
+      await Promise.all(ks.map(k=>caches.delete(k).catch(()=>{})));
+    }
+  }catch(e){}
+  const u = new URL(location.href);
+  u.searchParams.set('fresh', String(Date.now()));
+  location.replace(u.toString());
+}
+let verChecking = false;
+async function checkVersion(){
+  if (verChecking) return;
+  verChecking = true;
+  try{
+    const res = await fetch('./version.json?t='+Date.now(), {cache:'no-store'});
+    if (res.ok){
+      const j = await res.json();
+      if (j && j.v && j.v !== APP_VERSION){ await forceFresh(); return; }
+    }
+  }catch(e){}
+  verChecking = false;
+}
 if ('serviceWorker' in navigator){
   const hadSW = !!navigator.serviceWorker.controller;
   let reloaded = false;
@@ -1374,6 +1409,13 @@ if ('serviceWorker' in navigator){
     if (!hadSW || reloaded) return; reloaded = true; location.reload();
   });
   window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
-    .then(r=>{ r.update(); }).catch(()=>{}));
+    .then(r=>{ r.update(); setTimeout(checkVersion, 1500); }).catch(()=>{}));
+  setInterval(()=>{ if (document.visibilityState==='visible') checkVersion(); }, 120000);
+  document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') checkVersion(); });
+}
+const verBadge = document.getElementById('app-ver');
+if (verBadge){
+  verBadge.style.cursor='pointer';
+  verBadge.addEventListener('click', ()=>{ verBadge.textContent='...'; forceFresh(); });
 }
 
