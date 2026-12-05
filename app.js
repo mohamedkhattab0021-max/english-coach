@@ -1048,7 +1048,7 @@ document.getElementById('chat-mic').onclick = async function(){
 
 /* ================= قسم اكتب اللي تسمعه (إملاء) ================= */
 const DICT_AUDIO_SECS = new Set(['everyday','interviews','workplace','accounting','procurement','programming','travel','dailylife','shopping','health','restaurant','phone','emergency']);
-const dictState = {sec:'everyday', lvl:'kids', list:[], idx:0, round:1, revealed:false, done:0, helped:0, lastWrong:0, gen:0};
+const dictState = {sec:'everyday', lvl:'kids', list:[], idx:0, round:1, revealed:false, done:0, helped:0, lastWrong:0, gen:0, typed:false, busy:0};
 let dictShowAll = false;
 const dictEl = id=>document.getElementById(id);
 
@@ -1120,7 +1120,7 @@ function updateDictRound(){
 }
 function loadDictSentence(){
   const s = dictState.list[dictState.idx]; if (!s) return;
-  dictState.round=1; dictState.revealed=false; dictState.lastWrong=0;
+  dictState.round=1; dictState.revealed=false; dictState.lastWrong=0; dictState.typed=false;
   const inp = dictEl('dict-input'); inp.value=''; inp.disabled=false;
   inp.placeholder = 'اكتب اللي سمعته...';
   const rev = dictEl('dict-reveal'); rev.classList.add('hidden'); rev.innerHTML='';
@@ -1207,31 +1207,44 @@ function showDictNext(label){
   b.onclick=()=>nextDictSentence();
   m.appendChild(b);
 }
+function dictEsc(str){
+  return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
 function checkDict(){
   const s = dictState.list[dictState.idx]; if (!s) return;
+  const now = Date.now();
+  if (now - dictState.busy < 400) return;   // مفتاحين بسرعة = دوسة واحدة
+  dictState.busy = now;
   const inp = dictEl('dict-input');
   const val = inp.value.trim();
-  if (!val){ dictMsg('اكتب الجملة الأول ✍️'); return; }
+  if (!val || !dictState.typed){ dictMsg('اكتب الجملة الأول ✍️ مفيش انتقال من غير كتابة.', 'bad'); return; }
   const ok = normDictText(val) === normDictText(s.en);
   if (ok){
     if (dictState.round < 3){
       dictState.round++;
       dictState.revealed=false;
       dictState.lastWrong=0;
+      dictState.typed=false;
       inp.value='';
       const rev0 = dictEl('dict-reveal'); rev0.classList.add('hidden'); rev0.innerHTML='';
       updateDictRound(); renderDictMask();
-      dictMsg(dictState.round===2
-        ? 'صح! 👏 دلوقتي هنوريك نص الحروف، وكل حرف تكتبه صح بيظهر.'
-        : 'تمام! 💪 الجولة الأخيرة: كل الحروف مخفية. اسمعها تاني واكتبها.', 'ok');
+      dictMsg((dictState.round===2
+        ? 'صح! 👏 دي الجملة: <b dir="ltr">'+dictEsc(s.en)+'</b><br>دلوقتي هنخفي نص الحروف، وكل حرف تكتبه صح بيظهر.'
+        : 'تمام! 💪 دي الجملة: <b dir="ltr">'+dictEsc(s.en)+'</b><br>الجولة الأخيرة: كل الحروف مخفية. اسمعها واكتبها.'), 'ok');
       setTimeout(()=>playDictSeq(3, false), 500);
       return;
     }
     dictState.done++;
     store.patch('dict', {[s.id]: 3});
     statInc('dict');
+    dictState.typed=false;
     renderDictMask();
-    dictMsg('ممتاز! 🎉 الجملة اتكتبت صح في التلات جولات.', 'ok');
+    const rev3 = dictEl('dict-reveal');
+    rev3.classList.remove('hidden'); rev3.innerHTML='';
+    const en3=document.createElement('div'); en3.className='en'; en3.textContent=s.en;
+    const ar3=document.createElement('div'); ar3.className='ar'; ar3.textContent=s.ar||'';
+    rev3.appendChild(en3); rev3.appendChild(ar3);
+    dictMsg('ممتاز! 🎉 دي الجملة كاملة، واتكتبت صح في التلات جولات.', 'ok');
     showDictNext('الجملة اللي بعدها ›');
     return;
   }
@@ -1252,6 +1265,9 @@ function checkDict(){
   dictMsg('لسه مش مظبوطة. بص على الجملة فوق واكتبها بالظبط زي ما هي ✍️', 'bad');
 }
 function nextDictSentence(){
+  const now = Date.now();
+  if (now - dictState.busy < 400) return;
+  dictState.busy = now;
   dictState.idx++;
   if (dictState.idx >= dictState.list.length){ finishDict(); return; }
   loadDictSentence();
@@ -1328,6 +1344,7 @@ function initDictUI(){
   dictEl('dict-slow').onclick = ()=>playDictSeq(1, true);
   dictEl('dict-check').onclick = checkDict;
   dictEl('dict-input').addEventListener('input', ()=>{
+    if (dictEl('dict-input').value.trim()) dictState.typed = true;
     renderDictMask();
     const w = dictWrongCount();
     if (dictState.round>=2 && !dictState.revealed && w > dictState.lastWrong) dictWarn();
@@ -1349,7 +1366,7 @@ updateEngineBadge();
 updateAiNote();
 startChatMode();
 
-const APP_VERSION = 'v9';
+const APP_VERSION = 'v10';
 if ('serviceWorker' in navigator){
   const hadSW = !!navigator.serviceWorker.controller;
   let reloaded = false;
