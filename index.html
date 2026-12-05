@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=12">
+<link rel="stylesheet" href="./style.css?v=13">
 </head>
 <body>
 <header class="app-header">
@@ -20,7 +20,7 @@
     <img src="./icon-192.png" alt="logo" class="logo">
     <div>
       <h1>اتكلم English</h1>
-      <p class="tagline">اتعلم إنجليزي بالصوت واللعب 🎈 <span class="ver" id="app-ver" title="اضغط لتحديث التطبيق">v12</span></p>
+      <p class="tagline">اتعلم إنجليزي بالصوت واللعب 🎈 <span class="ver" id="app-ver" title="اضغط لتحديث التطبيق">v13</span></p>
     </div>
   </div>
 </header>
@@ -98,10 +98,11 @@
   <section id="tab-dict" class="tab-page hidden">
     <div class="section-head">
       <h2>✍️ اكتب اللي تسمعه</h2>
-      <p>اسمع الجملة ٣ مرات واكتبها. الجولة الأولى والجملة ظاهرة قدامك، والتانية نص الحروف مخفي، والتالتة كلها مخفية. كل حرف صح بتكتبه بيظهر، والغلط بيطلعلك تنبيه، ومفيش انتقال بين الجولات ولا للجملة اللي بعدها غير لما تكتب الجملة صح.</p>
+      <p>اسمع الجملة ٣ مرات واكتبها. الجولة الأولى والجملة ظاهرة قدامك، والتانية نص الحروف مخفي، والتالتة كلها مخفية. مفيش انتقال بين الجولات ولا للجملة اللي بعدها غير لما تكتب الجملة بإيدك وتطلع صح.</p>
     </div>
     <div id="dict-start" class="dict-start">
       <div id="dict-info" class="dict-info"></div>
+      <div class="dict-ver" style="text-align:center;font-size:.72rem;color:#b08968;margin-bottom:6px"></div>
       <button id="dict-go" class="big-btn">▶ ابدأ الجلسة (١٠ جمل)</button>
     </div>
     <div id="dict-sections" class="chip-row dict-chips"></div>
@@ -112,6 +113,7 @@
         <span id="dict-counter"></span>
       </div>
       <div id="dict-round" class="dict-round"></div>
+      <div class="dict-ver" style="text-align:center;font-size:.72rem;color:#b08968;margin:-4px 0 8px"></div>
       <div class="sentence-stage">
         <audio id="dict-audio" preload="auto"></audio>
         <div id="dict-mask" class="dict-mask" dir="ltr"></div>
@@ -188,9 +190,9 @@
 
 <script src="./config.js"></script>
 <script src="./data.js"></script>
-<script src="./sentences-extra.js?v=12"></script>
-<script src="./scenarios.js?v=12"></script>
-<script src="./app.js?v=12"></script>
-<script src="./admin.js?v=12"></script>
+<script src="./sentences-extra.js?v=13"></script>
+<script src="./scenarios.js?v=13"></script>
+<script src="./app.js?v=13"></script>
+<script src="./admin.js?v=13"></script>
 </body>
 </html>
