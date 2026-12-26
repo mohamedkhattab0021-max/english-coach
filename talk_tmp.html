@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<title>اتكلم مع حد — محادثة إنجليزي بالصوت</title>
+<meta name="description" content="اتكلم إنجليزي بصوتك مع شخصية بتسمعك وترد عليك وتصحح نطقك وأخطاءك">
+<meta name="theme-color" content="#0f1220">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1220; --bg2:#161a2e; --card:#1c2138; --card2:#232a45;
+  --ink:#eef1ff; --ink2:#b9c0e0; --muted:#7f88ad; --line:#2b3350;
+  --accent:#7c5cff; --accent2:#22d3ee; --good:#2ee6a8; --bad:#ff6b81; --warn:#ffc857;
+  --sans:'Cairo',system-ui,-apple-system,sans-serif; --disp:'Fredoka','Cairo',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--sans);background:radial-gradient(1200px 600px at 50% -10%,#252b52 0%,#0f1220 60%);color:var(--ink);overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+.hidden{display:none!important}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer}
+
+/* picker */
+.pick{flex:1;overflow:auto;padding:26px 18px 30px;text-align:center}
+.pick h1{font-family:var(--disp);font-size:1.7rem;margin-bottom:6px;background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pick p{color:var(--ink2);font-size:.86rem;line-height:1.7;margin-bottom:20px}
+.cards{display:flex;gap:12px;justify-content:center;margin-bottom:18px}
+.ccard{width:150px;border-radius:22px;background:linear-gradient(180deg,#232a45,#1a1f34);border:2px solid var(--line);padding:10px 8px 12px;transition:.15s}
+.ccard.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25),0 12px 30px rgba(124,92,255,.25)}
+.ccard svg{width:100%;height:120px;display:block}
+.ccard .nm{font-family:var(--disp);font-size:1rem;margin-top:4px}
+.ccard .ds{font-size:.68rem;color:var(--muted);line-height:1.5;margin-top:2px}
+.lvls{display:flex;gap:8px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
+.lvl{padding:8px 16px;border-radius:999px;background:#1b2038;border:1.5px solid var(--line);font-size:.82rem;font-weight:700;color:var(--ink2)}
+.lvl.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.go{width:100%;max-width:360px;padding:16px;border-radius:18px;background:linear-gradient(90deg,#7c5cff,#5b8cff);color:#fff;font-weight:800;font-size:1rem;box-shadow:0 10px 30px rgba(124,92,255,.35)}
+.note{font-size:.7rem;color:var(--muted);margin-top:14px;line-height:1.7}
+
+/* stage */
+.stage{position:relative;height:38vh;min-height:240px;max-height:330px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;flex:none}
+.stage .halo{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 62%,rgba(124,92,255,.35),transparent 72%)}
+.stage svg.ch{height:100%;width:auto;filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}
+.chname{position:absolute;z-index:6;top:10px;right:14px;background:rgba(20,24,42,.7);border:1px solid var(--line);padding:5px 12px;border-radius:999px;font-size:.76rem;font-weight:800;color:var(--ink2);backdrop-filter:blur(8px)}
+.status{position:absolute;z-index:6;top:10px;left:14px;font-size:.72rem;font-weight:700;color:var(--accent2);background:rgba(20,24,42,.7);padding:5px 12px;border-radius:999px;border:1px solid var(--line)}
+.mouth{transition:transform .09s}
+.talking .mouth{animation:talk .26s infinite alternate}
+@keyframes talk{from{transform:scaleY(1)}to{transform:scaleY(2.1)}}
+.blink{transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.1)}}
+
+/* chat */
+.chat{display:none;flex:1;overflow-y:auto;padding:10px 14px 6px;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:10px 13px;border-radius:16px;font-size:.92rem;line-height:1.6;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.bot{align-self:flex-start;background:linear-gradient(180deg,#262d4d,#1e2440);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;background:linear-gradient(180deg,#4b3aa8,#3a2d85);border-bottom-right-radius:5px}
+.msg .en{direction:ltr;text-align:left;font-family:var(--disp)}
+.msg .ar{font-size:.78rem;color:#b9c0e0;margin-top:5px;border-top:1px dashed rgba(255,255,255,.14);padding-top:5px}
+.msg.me .en{font-weight:600}
+.fix{align-self:flex-start;max-width:92%;background:#1a1f36;border:1px solid #3a2f5e;border-radius:14px;padding:9px 12px;font-size:.8rem}
+.fix .hd{display:flex;align-items:center;gap:6px;color:var(--warn);font-weight:800;font-size:.78rem;margin-bottom:6px}
+.fix .it{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;direction:ltr;font-family:var(--disp);font-size:.84rem}
+.fix .wr{color:var(--bad);text-decoration:line-through;text-decoration-thickness:1px}
+.fix .ri{color:var(--good)}
+.fix .why{font-family:var(--sans);direction:rtl;color:var(--ink2);font-size:.76rem;line-height:1.6;width:100%;margin-top:2px}
+.fix .drill{margin-top:8px;background:#2a2350;border:1px solid #4b3aa8;color:#cfc4ff;padding:7px 12px;border-radius:10px;font-size:.78rem;font-weight:800}
+.fix .pron{font-size:.74rem;color:#9aa3c7;margin-top:6px}
+.fix .pron b{direction:ltr;display:inline-block;color:#ffd9a0;font-family:var(--disp)}
+
+/* bottom bar */
+.bar{flex:none;padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(15,18,32,0),#0f1220 40%);border-top:1px solid rgba(43,51,80,.6)}
+.bar .row{display:flex;align-items:center;gap:10px}
+.mic{width:64px;height:64px;border-radius:50%;background:linear-gradient(160deg,#8b6bff,#5b3df0);display:grid;place-items:center;flex:none;box-shadow:0 6px 20px rgba(124,92,255,.45);transition:.15s}
+.mic.rec{background:linear-gradient(160deg,#ff6b81,#e0344f);box-shadow:0 0 0 10px rgba(255,107,129,.14),0 6px 20px rgba(255,107,129,.45);animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 8px rgba(255,107,129,.14)}50%{box-shadow:0 0 0 22px rgba(255,107,129,.04)}}
+.mic svg{width:28px;height:28px}
+.mic.busy{opacity:.55;pointer-events:none}
+.inp{flex:1;display:flex;gap:8px;align-items:center;background:#1a2038;border:1px solid var(--line);border-radius:16px;padding:6px 8px 6px 12px}
+.inp input{flex:1;background:none;border:none;outline:none;color:var(--ink);font-family:var(--sans);font-size:.9rem;padding:8px 0;direction:ltr}
+.inp button{background:#2b3358;color:var(--ink2);width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:1rem}
+.live{font-size:.78rem;color:var(--accent2);min-height:18px;margin:0 4px 6px;direction:ltr;font-family:var(--disp);text-align:left}
+.hint{font-size:.68rem;color:var(--muted);text-align:center;margin-top:6px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#2b3358;color:#fff;padding:9px 15px;border-radius:12px;font-size:.8rem;font-weight:700;z-index:99;opacity:0;transition:.2s;pointer-events:none;max-width:90%;text-align:center}
+.toast.on{opacity:1}
+.top{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+.tbtn{background:rgba(20,24,42,.75);border:1px solid var(--line);color:var(--ink2);padding:6px 11px;border-radius:999px;font-size:.72rem;font-weight:800}
+
+.chat.on{display:flex}
+
+.modes{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.mode{padding:8px 12px;border-radius:12px;background:#1a2038;border:1.5px solid var(--line);font-size:.76rem;font-weight:800;color:var(--ink2)}
+.mode.on{background:linear-gradient(90deg,#7c5cff,#22d3ee);border-color:transparent;color:#0f1220}
+
+.msg.bot .w{cursor:pointer;border-bottom:1px dotted rgba(160,175,255,.5);padding-bottom:1px}
+
+/* photo characters */
+.ccimg{width:100%;height:130px;object-fit:cover;object-position:center 18%;border-radius:16px;display:block;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.chwrap{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.chwrap img{width:100%;height:100%;object-fit:cover;object-position:center 22%;transition:transform .35s ease}
+.chwrap::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,18,32,.25) 0%,rgba(15,18,32,0) 30%,rgba(15,18,32,.55) 78%,#0f1220 100%);pointer-events:none}
+.stage.talking .chwrap img{animation:breathe 1.1s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1.02) translateY(0)}50%{transform:scale(1.05) translateY(-4px)}}
+.stage.listening .chwrap img{animation:listenpulse 1.6s ease-in-out infinite}
+@keyframes listenpulse{0%,100%{transform:scale(1.02)}50%{transform:scale(1.035)}}
+.bars{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);display:none;gap:4px;align-items:flex-end;height:22px;z-index:3}
+.stage.talking .bars{display:flex}
+.bars i{width:4px;border-radius:3px;background:linear-gradient(180deg,#a78bfa,#22d3ee);animation:eq .8s ease-in-out infinite}
+.bars i:nth-child(1){height:8px;animation-delay:0s}
+.bars i:nth-child(2){height:16px;animation-delay:.15s}
+.bars i:nth-child(3){height:22px;animation-delay:.3s}
+.bars i:nth-child(4){height:12px;animation-delay:.45s}
+@keyframes eq{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side at 50% 30%,rgba(124,92,255,.18),transparent 70%);pointer-events:none;z-index:1}
+
+.tbtn{white-space:nowrap}
+
+.chat{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16px);mask-image:linear-gradient(180deg,transparent 0,#000 16px)}
+.stage{border-bottom:1px solid rgba(43,51,80,.9)}
+
+.sheet{position:fixed;inset:0;background:rgba(8,10,20,.65);z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.sheet-in{background:#161a2e;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto;border-top:1px solid #2b3350}
+.sheet h3{font-family:var(--disp);font-size:1.05rem;margin-bottom:14px;color:#eef1ff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #232a45;font-size:.86rem;font-weight:700;color:#b9c0e0}
+.sheet select{font-family:inherit;font-size:.82rem;font-weight:700;color:#eef1ff;background:#1e2440;border:1px solid #2b3350;border-radius:10px;padding:8px 10px;max-width:60%}
+.sheet .btn{margin-top:10px}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== picker ===== -->
+  <section class="pick" id="v-pick">
+    <h1>اتكلم مع حد</h1>
+    <p>اختار شخصيتك، واتكلم معاها إنجليزي بصوتك في أي موضوع.<br>هي ترد عليك، وتصحح نطقك وأخطاءك في نفس الوقت.</p>
+    <div class="cards">
+      <button class="ccard on" data-ch="leila">
+        <img class="ccimg" src="leila.jpg" alt="ليلى"><div class="nm">ليلى</div>
+        <div class="ds">بنت ودودة، بتتكلم بسيط<br>وبتحب تعرف عنك أكتر</div>
+      </button>
+
+      <button class="ccard" data-ch="zaid">
+        <img class="ccimg" src="zaid.jpg" alt="زيد"><div class="nm">زيد</div>
+        <div class="ds">شاب عربي، هادي وذكي<br>وبيحب القصص والخطط</div>
+      </button>
+    </div>
+
+    <div class="modes">
+      <button class="mode on" data-md="chat">💬 محادثة حرة</button>
+      <button class="mode" data-md="ar2en">🇪🇬 عربي → إنجليزي</button>
+      <button class="mode" data-md="en2ar">🇬🇧 إنجليزي → معنى</button>
+    </div>
+
+    <div class="lvls">
+      <button class="lvl on" data-lv="auto">تلقائي</button>
+      <button class="lvl" data-lv="beginner">مبتدئ</button>
+      <button class="lvl" data-lv="intermediate">متوسط</button>
+      <button class="lvl" data-lv="advanced">متقدم</button>
+    </div>
+    <button class="go" id="btn-start">ابدأ المحادثة 🎙️</button>
+    <p class="note">مجاني بالكامل — مفيش اشتراك ولا كارت.<br>المحادثة بمحرك AI مجاني (Puter) — أول مرة بس هيسألك تسجيل دخول مجاني بـ Google أو إيميل، ٣٠ ثانية، وبعدها كل حاجة تمام.<br>محتاج نت + مايك.</p>
+  </section>
+
+  <!-- ===== chat ===== -->
+  <section class="stage hidden" id="v-stage">
+    <div class="halo"></div>
+    <div class="status" id="status">جاهز</div>
+    <div class="chname" id="chname">ليلى</div>
+    <div class="top"><button class="tbtn" id="btn-restart">＋ جديدة</button><button class="tbtn hidden" id="btn-accel">🔓 دخول</button><button class="tbtn" id="btn-voice">🎚️ الصوت</button></div>
+    <div class="chwrap" id="ch-leila"><img src="leila.jpg" alt="ليلى"><div class="bars"><i></i><i></i><i></i><i></i></div></div>
+    <div class="chwrap hidden" id="ch-zaid"><img src="zaid.jpg" alt="زيد"><div class="bars"><i></i><i></i><i></i><i></i></div></div>
+  </section>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="bar" id="v-bar" style="display:none">
+    <div class="live" id="live"></div>
+    <div class="row">
+      <button class="mic" id="btn-mic" aria-label="اتكلم">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></svg>
+      </button>
+      <button class="tbtn" id="btn-lang" style="background:#1a2038;border:1px solid #2b3350;padding:8px 10px">EN</button>
+      <div class="inp">
+        <input id="txt" placeholder="أو اكتب هنا بالإنجليزي…" autocomplete="off">
+        <button id="btn-send">➤</button>
+      </div>
+    </div>
+    <div class="hint" id="hint">اضغط المايك واتكلم إنجليزي — سيبها تسمعك</div>
+  </div>
+
+  <div class="sheet hidden" id="sheet-voice">
+    <div class="sheet-in">
+      <h3>صوت الشخصية</h3>
+      <div class="row"><span>الصوت</span><select id="sel-tts">
+        <option value="Joanna">Joanna — أنثى طبيعية</option>
+        <option value="Amy">Amy — أنثى بريطانية</option>
+        <option value="Emma">Emma — أنثى هادية</option>
+        <option value="Olivia">Olivia — أنثى شبابية</option>
+        <option value="Matthew">Matthew — راجل طبيعي</option>
+        <option value="Brian">Brian — راجل بريطاني</option>
+        <option value="Arthur">Arthur — راجل هادي</option>
+        <option value="device">صوت الجهاز (بدون إنترنت)</option>
+      </select></div>
+      <button class="btn ghost" id="btn-voice-try" style="margin-top:12px;background:#232a45;color:#dfe4ff;border-color:#2b3350">▶ اسمع تجربة</button>
+      <button class="btn ghost" id="btn-voice-close" style="margin-top:8px;background:#1a2038;color:#a9b1d6;border-color:#2b3350">تمام</button>
+      <p class="note" style="color:#7f88ad">الأصوات الطبيعية بتحتاج تسجيل الدخول المجاني مرة واحدة. لو مش متاح، التطبيق بيرجع لصوت الجهاز تلقائي.</p>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var CHARS={
+ leila:{name:'ليلى',en:'Leila',voice:'female',ttsVoice:'Joanna',pitch:1.12,rate:0.97,
+  persona:'You are Leila, a warm, curious 24-year-old English conversation partner from London. You are friendly, a little playful, and genuinely interested in the life, work and plans of whoever you are talking to.'},
+ zaid:{name:'زيد',en:'Zaid',voice:'male',ttsVoice:'Matthew',pitch:0.82,rate:0.93,
+  persona:'You are Zaid, a calm, clever 24-year-old Arab man from Alexandria, Egypt. You are proud of where you come from, warm and easy to talk to. You love stories, plans, travel and everyday life, and you are genuinely curious about the world of whoever you are talking to. You speak simply and naturally, never stiff or formal.'}
+};
+var LVL={auto:'Work out the level of the person you are talking to from their own words, and keep re-checking it every message: with a beginner use very simple words and short sentences; with an intermediate speaker use natural everyday English; with an advanced speaker speak naturally and richly. Never assume a fixed level and never talk down to them.',beginner:'He is a beginner: use very simple words and short sentences (A1-A2). Speak slowly and clearly.',
+ intermediate:'He is intermediate (B1-B2): natural everyday English, but keep sentences short and clear.',
+ advanced:'He is advanced (C1): speak naturally and richly, use idioms, but stay clear.'};
+
+var S={char:'leila',level:'auto',mode:'chat',hist:[],engine:'',voice:null,voices:[],tts:{engine:'auto'},mem:{name:'',weak:[],summary:'',turns:0}};
+var usePuter=false;
+var MODE_TEXT={chat:'💬 محادثة',ar2en:'🇪🇬 عربي → إنجليزي',en2ar:'🇬🇧 إنجليزي → معنى'};
+var busy=false,listening=false,REC=null,recTimer=null,alts=[];
+
+/* ---------- utils ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(m,ms){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},ms||2600)}
+function status(s){$('status').textContent=s}
+function setTalking(on){var st=$('v-stage');if(!st)return;st.classList.toggle('talking',!!on);if(window.Anim)try{Anim.setTalking(!!on)}catch(e){}}
+
+/* ---------- voices ---------- */
+function loadVoices(){
+  var all=(window.speechSynthesis?speechSynthesis.getVoices():[]);
+  S.allVoices=all;
+  S.voices=all.filter(function(v){return /^en/i.test(v.lang)});
+  if(!S.voices.length) S.voices=all;
+  S.voice=pickVoice(CHARS[S.char].voice);
+  S.arVoice=pickArVoice(all);
+}
+function pickArVoice(all){
+  var ar=(all||[]).filter(function(v){return /^ar/i.test(v.lang)});
+  if(!ar.length) return null;
+  var score=function(v){var s=0;if(/[-_]EG/i.test(v.lang))s+=10;if(/Google|Natural|Neural/i.test(v.name+v.voiceURI))s+=4;if(/ar[-_]SA/i.test(v.lang))s+=2;return s};
+  return ar.slice().sort(function(a,b){return score(b)-score(a)})[0];
+}
+function isArabic(t){var s=String(t||'');var m=s.match(/[\u0600-\u06FF]/g);return m&&m.length>Math.max(3,s.length*0.35)}
+function pickVoice(gender){
+  if(!S.voices.length) return null;
+  var fem=/(Samantha|Karen|Moira|Tessa|Victoria|Serena|Aria|Jenny|Zira|Michelle|Emma|Female|Google US English)/i;
+  var mal=/(Daniel|Alex|Fred|Aaron|Guy|Ryan|David|Mark|Male|Google UK English Male)/i;
+  var re=gender==='female'?fem:mal, other=gender==='female'?mal:fem;
+  var score=function(v){var s=0,n=v.name+' '+v.voiceURI;if(/en[-_]US|en[-_]GB/i.test(v.lang))s+=5;if(/Google|Natural|Neural|Premium|Enhanced/i.test(n))s+=6;if(re.test(n))s+=8;if(other.test(n))s-=6;if(v.localService)s+=1;return s};
+  return S.voices.slice().sort(function(a,b){return score(b)-score(a)})[0]||null;
+}
+function currentTtsVoice(){
+  var c=CHARS[S.char];
+  return (S.settings&&S.settings.ttsVoice)||c.ttsVoice||'Joanna';
+}
+function deviceSpeak(text,rate,cb){
+  if(!window.speechSynthesis){ if(cb)cb(); return; }
+  var u=new SpeechSynthesisUtterance(text), c=CHARS[S.char], arb=isArabic(text);
+  if(arb){
+    if(!S.arVoice){ setTalking(true); setTimeout(function(){setTalking(false); if(cb)cb()},Math.min(4000,text.length*70)); return; }
+    u.lang=S.arVoice.lang; u.voice=S.arVoice;
+  } else {
+    u.lang=(S.voice&&S.voice.lang)||'en-US';
+    if(S.voice) u.voice=S.voice;
+    u.rate=rate||c.rate; u.pitch=c.pitch;
+  }
+  u.onstart=function(){setTalking(true)};
+  u.onend=function(){setTalking(false);if(cb)cb()};
+  u.onerror=function(){setTalking(false);if(cb)cb()};
+  speechSynthesis.speak(u);
+}
+function speak(text,rate,cb){
+  try{ if(window.__ttsAudio){ window.__ttsAudio.pause(); window.__ttsAudio=null } }catch(e){}
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  var arb=isArabic(text);
+  var wantPuter = !arb && usePuter && window.puter && puter.ai && puter.ai.txt2speech && !(S.settings&&S.settings.ttsVoice==='device');
+  if(!wantPuter){ deviceSpeak(text,rate,cb); return; }
+  setTalking(true);
+  var opts={voice:currentTtsVoice(),engine:'neural',language:'en-US'};
+  var done=false;
+  var fallback=function(){ if(done)return; done=true; deviceSpeak(text,rate,cb); };
+  var guard=setTimeout(fallback,6000);
+  puter.ai.txt2speech(text,opts).then(function(audio){
+    clearTimeout(guard); if(done) return;
+    var a=(audio&&typeof audio.play==='function')?audio:new Audio(String(audio));
+    window.__ttsAudio=a;
+    if(window.Anim)try{Anim.attachAudio(a)}catch(e){}
+    a.onended=function(){ setTalking(false); if(cb)cb(); };
+    a.onerror=function(){ fallback(); };
+    var p=a.play();
+    if(p&&p.catch) p.catch(function(){ fallback(); });
+  }).catch(function(){ clearTimeout(guard); fallback(); });
+}
+function stopSpeak(){ try{ if(window.__ttsAudio){ window.__ttsAudio.pause(); window.__ttsAudio=null } }catch(e){} if(window.speechSynthesis)speechSynthesis.cancel(); setTalking(false) }
+
+/* ---------- engine ---------- */
+function memBlock(){
+  var m=S.mem||{};
+  var parts=[];
+  if(m.name) parts.push('His name is '+m.name+'. Use it naturally now and then, not every sentence.');
+  if(m.weak&&m.weak.length) parts.push('Words he got wrong or struggled to pronounce in THIS session: '+m.weak.slice(-8).join(', ')+'. Weave one of them naturally into a reply when it fits, so he practises it again.');
+  if(m.summary) parts.push('What has happened so far in this conversation: '+m.summary);
+  if(m.turns) parts.push('This is turn '+m.turns+' of the conversation.');
+  return parts.length? '\nSESSION MEMORY (use it, do not recite it):\n- '+parts.join('\n- ')+'\n' : '';
+}
+function coreRules(){
+  return 'HOW TO UNDERSTAND HIM: he is an Egyptian learner and his English may be broken, with missing words or wrong word order. Always work out what he MEANS, then answer that meaning directly. Never give a generic reply that ignores what he said. If he asks you something, answer it first, then ask your question. If his sentence is genuinely impossible to understand (garbled speech recognition, no clear meaning), ask ONE short clarifying question instead of guessing.\n'+
+  'BILINGUAL: the person may write Arabic, English, or mix both in one sentence. Understand all of it. Answer in the language they used: mostly English -> reply in English; mostly Arabic -> reply in Arabic; mixed -> reply in English. Put the other language in "ar" (Arabic version of your reply) and keep it short.\n'+
+  'ARABIC STYLE: every Arabic word you write must be Egyptian colloquial (عامية مصرية) exactly as people speak in Cairo — never Modern Standard Arabic, never stiff.\n'+
+  'HOW TO TALK: 1-2 short sentences, like a real person chatting, never a paragraph and never a list. Simple words for his level. React to the detail he gave, not to the topic in general. Vary your openers, never start two replies the same way.\n'+
+  'BE A PROFESSIONAL TEACHER: notice what he is trying to say and quietly correct the one or two things that matter, not everything.';
+}
+function systemPrompt(){
+  var c=CHARS[S.char];
+  if(S.mode==='ar2en') return 'You are a warm, expert English teacher. The person writes in Arabic; you give them the English.'+
+   ' ALWAYS answer with ONE JSON object, nothing else: '+
+   '{"reply":"<the English for what he said, natural spoken English — the main thing>",'+
+   '"ar":"<his Arabic repeated back, cleaned>",'+
+   '"note_ar":"<one short Egyptian-Arabic tip: word choice or a more natural phrasing>",'+
+   '"corrections":[{"wrong":"<if HE tried English himself and got it wrong, his words>","right":"<corrected English>","why_ar":"<short reason>"}],'+
+   '"pron":[],"mistake":null,"name":"","summary":"<one line: what this conversation is about + his weak spots>"}\n'+
+   coreRules()+'\nIf he writes English instead of Arabic, treat it as a translation attempt: correct it and give the best English in reply.'+memBlock();
+  if(S.mode==='en2ar') return 'You are a warm, expert English teacher. The person writes in English; you explain it in Arabic.'+
+   ' ALWAYS answer with ONE JSON object, nothing else: '+
+   '{"reply":"<one short English sentence reacting to what he said, ending with a short question>",'+
+   '"ar":"<the ARABIC MEANING of HIS English sentence, Egyptian colloquial — the main thing>",'+
+   '"note_ar":"<one short tip: a better word or more natural phrasing>",'+
+   '"corrections":[{"wrong":"<his exact wrong words>","right":"<corrected>","why_ar":"<short reason>"}],'+
+   '"pron":["<1-3 hard words from his sentence>"],"mistake":null,"name":"","summary":"<one line: what this conversation is about + his weak spots>"}\n'+
+   coreRules()+'\nTranslate his sentence faithfully first, then the tip.'+memBlock();
+  return c.persona+' '+LVL[S.level]+'\n'+coreRules()+'\n'+
+  'ALWAYS answer with ONE JSON object and nothing else (no markdown), in this exact shape:\n'+
+  '{"reply":"<your English reply: 1-2 short sentences, answers what he actually said, and normally ends with one short question>",'+
+  '"ar":"<Arabic translation of YOUR reply, Egyptian colloquial>",'+
+  '"corrections":[{"wrong":"<his exact wrong words>","right":"<corrected version>","why_ar":"<very short reason in Egyptian Arabic>"}],'+
+  '"pron":["<1-3 English words from HIS sentence that are hard for Arabic speakers>"],'+
+  '"mistake":{"wrong":"<the wrong bit exactly as in your reply>","right":"<correct version>","why_ar":"<short reason>"},'+
+  '"name":"<his name if he told you, else empty string>","summary":"<one line: what this conversation is about + his weak spots>"}\n'+
+  'BE CONSERVATIVE WITH CORRECTIONS: only list a mistake if it is clearly and objectively wrong in English grammar or word choice. If you are not sure, return an empty list. A wrong correction is worse than no correction. Never correct style or preferences.\n'+
+  'MEANING ON DEMAND: if he asks what a word or sentence means (for example \'يعني إيه go\'), answer instantly: Arabic meaning in "ar", one very short English example in "reply". Works for single words too.\n'+
+  'MISTAKE GAME: in about one reply out of four put ONE small deliberate mistake inside your reply (wrong tense, wrong preposition, or one wrong word) so he can catch it, and describe it in "mistake"; otherwise set "mistake":null. Never explain it yourself.'+memBlock();
+}
+function histMsgs(userText){
+  var msgs=[{role:'system',content:systemPrompt()}];
+  S.hist.slice(-8).forEach(function(m){msgs.push(m)});
+  msgs.push({role:'user',content:userText});
+  return msgs;
+}
+function withTimeout(p,ms){
+  return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error('timeout'))},ms);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})});
+}
+var puterLoading=null;
+function ensurePuter(){
+  if(window.puter&&puter.ai) return Promise.resolve(true);
+  if(puterLoading) return puterLoading;
+  puterLoading=new Promise(function(res){
+    var sc=document.createElement('script');
+    sc.src='https://js.puter.com/v2/';
+    sc.onload=function(){ res(!!(window.puter&&puter.ai)) };
+    sc.onerror=function(){ res(false) };
+    document.head.appendChild(sc);
+  });
+  return puterLoading;
+}
+function askPuter(msgs){
+  if(typeof puter==='undefined'||!puter.ai||!puter.ai.chat) return Promise.reject(new Error('no puter'));
+  return withTimeout(puter.ai.chat(msgs.map(function(m){return {role:m.role,content:m.content}})),45000)
+    .then(function(r){
+      if(typeof r==='string') return r;
+      if(r&&r.message&&r.message.content) return r.message.content;
+      if(r&&r.text) return r.text;
+      if(r&&r.choices&&r.choices[0]) return r.choices[0].message.content;
+      return String(r);
+    });
+}
+var pollWait=0;
+function askPoll(msgs){
+  return fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'openai',private:true,messages:msgs})})
+   .then(function(r){
+     return r.json().then(function(j){
+       if(j&&j.choices&&j.choices[0]) return j.choices[0].message.content;
+       if(j&&j.error&&j.error.code==='FREE_LIMIT'){
+         var m=/after (\d+)s/.exec(j.error.message||'');
+         pollWait=m?parseInt(m[1],10):45;
+         throw new Error('limit');
+       }
+       throw new Error('bad response');
+     });
+   });
+}
+function askEngine(msgs){
+  if(usePuter) return askPuter(msgs).then(function(t){S.engine='puter';return t})
+    .catch(function(){ usePuter=false; return askPoll(msgs).then(function(t){S.engine='poll';return t}) });
+  return askPoll(msgs).then(function(t){S.engine='poll';return t});
+}
+function parseOut(txt){
+  var t=String(txt||'').trim().replace(/^```(json)?/i,'').replace(/```$/,'').trim();
+  var a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}
+  return {reply:t.replace(/^\{|\}$/g,'').slice(0,400)||'Sorry, say that again?',ar:'',corrections:[],pron:[]};
+}
+
+
+/* ---------- real pronunciation tips (no bare word lists) ---------- */
+var PRON_TIPS={know:'الـ k ساكنة: /noʊ/ مش "كنو"',knew:'الـ k ساكنة',knee:'الـ k ساكنة',knife:'الـ k ساكنة',
+ hour:'الـ h ساكنة: /ˈaʊər/',honest:'الـ h ساكنة',listen:'الـ t ساكنة: /ˈlɪsən/',castle:'الـ t ساكنة',
+ walk:'الـ l ساكنة: /wɔːk/',talk:'الـ l ساكنة',half:'الـ l ساكنة',calm:'الـ l ساكنة',salmon:'الـ l ساكنة',
+ island:'الـ s ساكنة: /ˈaɪlənd/',wednesday:'تنطق /ˈwenzdeɪ/ — الـ d ساكنة',receipt:'الـ p ساكنة: /rɪˈsiːt/',
+ climb:'الـ b ساكنة',doubt:'الـ b ساكنة',debt:'الـ b ساكنة',sign:'الـ g ساكنة',design:'الـ g ساكنة',
+ foreign:'الـ g ساكنة',answer:'الـ w ساكنة: /ˈænsər/',business:'تنطق /ˈbɪznəs/ مش "بيزنس" بالمد',
+ comfortable:'تنطق /ˈkʌmftəbl/ — مش كوم-فور-تابل',vegetable:'تنطق /ˈvedʒtəbl/ — ٣ مقاطع',
+ colleague:'تنطق /ˈkɒliːg/ — الـ ea = /iː/',schedule:'/ˈskedʒuːl/ — مش "شيدول"',queue:'تنطق /kjuː/ زي حرف Q',
+ recipe:'تنطق /ˈresəpi/ — مش "ري-سايب"',women:'تنطق /ˈwɪmɪn/ مش "وومان"',focus:'الـ o = /ə/: /ˈfoʊkəs/',
+ clothes:'تنطق /kloʊðz/ — الـ th مضمومة في الآخر',months:'آخرها /θs/ — خد وقتك',month:'تنتهي بـ /θ/ — اللسان بين الأسنان',
+ three:'th = /θ/ مش "تري"',think:'th = /θ/ مش "تينك"',thank:'th = /θ/ مش "تانك"',through:'تنطق /θruː/',
+ usually:'تنطق /ˈjuːʒuəli/ — zh مش z',actually:'تنطق /ˈæktʃuəli/',
+ definitely:'٤ مقاطع /ˈdefɪnətli/ مش "ديفاينتلي"',development:'التشديد على vel: de-VEL-op-ment',
+ opportunity:'٥ مقاطع — التشديد على tu: opp-or-TU-ni-ty',
+ experience:'التشديد على pier: ex-PE-ri-ence',technology:'التشديد على nol: tech-NO-logy',
+ interesting:'تنطق /ˈɪntrəstɪŋ/ — ٣ مقاطع مش ٤',favorite:'تنطق /ˈfeɪvərɪt/ — ٣ مقاطع',
+ temperature:'تنطق /ˈtemprətʃər/ — ٣ مقاطع',necessary:'الـ c = /s/: /ˈnesəsəri/',
+ procedure:'تنطق /prəˈsiːdʒər/ مش "بروسيدور"',invoice:'التشديد على الأول: /ˈɪnvɔɪs/',
+ budget:'الـ u = /ʌ/: /ˈbʌdʒɪt/',quarterly:'/ˈkwɔːrtərli/ — ٣ مقاطع',agree:'الـ ee = /iː/ طويلة',
+ agreement:'التشديد على gree: a-GREE-ment',negotiate:'التشديد على go: ne-GO-ti-ate',
+ supplier:'/səˈplaɪər/ — التشديد على ply',purchase:'/ˈpɜːrtʃəs/ مش "برتشيز"',
+ delivery:'التشديد على liv: de-LIV-er-y',warehouse:'/ˈweərhaʊs/ مش "وارهاوس"',quality:'/ˈkwɒləti/ مش "كواليتي"',
+ customer:'الـ u = /ʌ/: /ˈkʌstəmər/',presentation:'التشديد على ta: pre-sen-TA-tion',
+ revenue:'/ˈrevənuː/ — التشديد على الأول',salary:'/ˈsæləri/ — ٣ مقاطع',contract:'اسم: /ˈkɒntrækt/ — التشديد على الأول',
+ department:'التشديد على part: de-PART-ment',manager:'/ˈmænɪdʒər/ — ٣ مقاطع',request:'التشديد على quest: re-QUEST'};
+var VOICED_TH={the:1,this:1,that:1,these:1,those:1,there:1,they:1,them:1,their:1,then:1,than:1,mother:1,father:1,brother:1,other:1,another:1,weather:1,together:1,either:1,neither:1,with:1,without:1};
+function pronTip(word){
+  var w=String(word||'').toLowerCase().replace(/[^a-z']/g,'');
+  if(!w) return '';
+  if(PRON_TIPS[w]&&PRON_TIPS[w].length>1) return PRON_TIPS[w];
+  if(/th/.test(w)){
+    if(VOICED_TH[w]) return 'th مضمومة /ð/ — اللسان بين الأسنان مع اهتزاز بسيط';
+    if(w.length>3) return 'th = /θ/ — اللسان بين الأسنان من غير اهتزاز، مش "ت" ولا "س"';
+  }
+  if(/^p/.test(w)&&w.length>=4) return 'الـ p مش b — اطبق شفايفك وانفخ هوا من غير صوت';
+  if(/v/.test(w)&&w.length>=4) return 'الـ v مش f — الشفة تحت على الأسنان العليا مع صوت';
+  if(/ed$/.test(w)&&w.length>4) return 'نهاية -ed: /t/ بعد صوت ساكن (worked)، /d/ بعد مجهور (played)، /ɪd/ بعد t أو d';
+  if(/s$/.test(w)&&w.length>4&&!/ss$/.test(w)) return 'نهاية -s: /s/ بعد المهموس، /z/ بعد المجهور، /ɪz/ بعد s, z, sh, ch';
+  if(w.length>=10) return 'كلمة طويلة — التشديد على مقطع واحد والباقي خفيف';
+  return '';
+}
+
+/* ---------- chat ui ---------- */
+function addBubble(who,en,ar,note){
+  var d=document.createElement('div');
+  d.className='msg '+(who==='me'?'me':'bot');
+  var enHtml=who==='me'?esc(en):String(en||'').split(/(\s+)/).map(function(t){return /^[A-Za-z][A-Za-z'’.-]*$/.test(t)?'<span class="w" data-w="'+esc(t.replace(/[^A-Za-z'’-]/g,''))+'">'+esc(t)+'</span>':esc(t)}).join('');
+  d.innerHTML='<div class="en">'+enHtml+'</div>'+(ar?'<div class="ar">'+esc(ar)+'</div>':'')+(note?'<div class="ar" style="border-top:none;padding-top:0">💡 '+esc(note)+'</div>':'');
+  $('chat').appendChild(d); scrollChat(); return d;
+}
+function nrm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function validCorr(c,hisText){
+  if(!c||!c.wrong||!c.right) return false;
+  var w=nrm(c.wrong), r=nrm(c.right), h=nrm(hisText);
+  if(!w||!r||w===r) return false;
+  if(w.length<2) return false;
+  if(h && h.indexOf(w)<0) return false;      /* the "wrong" text must actually be in his sentence */
+  return true;
+}
+function validPron(list,hisText){
+  var h=nrm(hisText), out=[];
+  (list||[]).forEach(function(p){
+    var w=(typeof p==='string')?p:(p&&(p.english||p.word));
+    if(!w) return;
+    var k=nrm(w);
+    if(k.length<3) return;
+    if(h && h.indexOf(k)<0) return;          /* only words he actually said */
+    out.push(String(w));
+  });
+  return out;
+}
+function scrollChat(){var c=$('chat');c.scrollTop=c.scrollHeight}
+function addTyping(){
+  var d=document.createElement('div');
+  d.className='msg bot'; d.id='typing';
+  d.innerHTML='<span style="letter-spacing:3px;color:#7f88ad">•••</span>';
+  $('chat').appendChild(d); scrollChat();
+}
+function delTyping(){var t=$('typing');if(t)t.remove()}
+
+function addFixCard(res,hisText){
+  var corr=(res.corrections||[]).filter(function(c){return validCorr(c,hisText)});
+  var pron=validPron(res.pron,hisText);
+  if(!corr.length&&!pron.length) return;
+  var d=document.createElement('div'); d.className='fix';
+  var h='<div class="hd">✎ تصحيح الكلام</div>';
+  corr.slice(0,3).forEach(function(c){
+    h+='<div class="it"><span class="wr">'+esc(c.wrong||'')+'</span><span style="color:#7f88ad">→</span><span class="ri">'+esc(c.right||'')+'</span>'+
+       (c.why_ar?'<div class="why">'+esc(c.why_ar)+'</div>':'')+'</div>';
+  });
+  var realPron=pron.map(function(w){return {w:w,t:pronTip(w)}}).filter(function(x){return x.t}).slice(0,3);
+  if(realPron.length) h+='<div class="pron">🗣️ تصحيح النطق:<br>'+realPron.map(function(x){return '<b>'+esc(x.w)+'</b> — '+esc(x.t)}).join('<br>')+'</div>';
+  if(corr.length) h+='<button class="drill">🎤 اتدرّب على الجملة الصح</button><button class="drill" data-bad="1" style="background:#2a2438;border-color:#4a3f66;color:#c9b8ff;margin-inline-start:6px">✋ مش غلط</button>';
+  d.innerHTML=h;
+  var bad=d.querySelector('[data-bad]');
+  if(bad) bad.onclick=function(){ d.remove(); toast('اتشال — هنعتبره صح'); };
+  var btn=d.querySelector('.drill');
+  if(btn){
+    var sentence=corr.map(function(c){return c.right}).join(' ');
+    btn.onclick=function(){ startDrill(sentence,btn) };
+  }
+  $('chat').appendChild(d); scrollChat();
+}
+
+/* ---------- drill scoring (word level) ---------- */
+var NUM={0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',8:'eight',9:'nine',10:'ten'};
+function toks(t){return String(t||'').toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean)
+  .map(function(w){return /^\d+$/.test(w)&&NUM[w]?NUM[w]:w.replace(/'/g,'')})}
+function lev(a,b){if(a===b)return 0;var m=a.length,n=b.length;if(!m)return n;if(!n)return m;var p=[],c=[],i,j;
+ for(j=0;j<=n;j++)p[j]=j;
+ for(i=1;i<=m;i++){c[0]=i;for(j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));for(j=0;j<=n;j++)p[j]=c[j]}
+ return p[n]}
+function sim(a,b){if(a===b)return 1;var m=Math.max(a.length,b.length);if(!m)return 1;return 1-lev(a,b)/m}
+function scoreDrill(target,said){
+  var T=toks(target),H=toks(said),n=T.length,m=H.length,i,j;
+  if(!n||!m) return {score:0,ok:0,n:n};
+  var dp=[],op=[];
+  for(i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));op.push(new Array(m+1).fill(''))}
+  for(i=0;i<=n;i++){dp[i][0]=i;op[i][0]='d'}
+  for(j=0;j<=m;j++){dp[0][j]=j;op[0][j]='i'}
+  for(i=1;i<=n;i++)for(j=1;j<=m;j++){
+    var s=sim(T[i-1],H[j-1]),sub=dp[i-1][j-1]+(s>=0.5?1-s:1.6),del=dp[i-1][j]+1,ins=dp[i][j-1]+1;
+    var best=sub,o='s'; if(del<best){best=del;o='d'} if(ins<best){best=ins;o='i'}
+    dp[i][j]=best;op[i][j]=o;
+  }
+  var pts=0,ok=0,x=n,y=m;
+  while(x>0||y>0){var o=(x>0&&y>0)?op[x][y]:(x>0?'d':'i');
+    if(o==='s'){var sm=sim(T[x-1],H[y-1]);pts+=sm>=0.95?1:(sm>=0.7?0.6:0.1);if(sm>=0.7)ok++;x--;y--}
+    else if(o==='d'){x--}else{y--}}
+  return {score:Math.max(0,Math.round(pts/n*100)),ok:ok,n:n};
+}
+
+/* ---------- speech in ---------- */
+function sttOk(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function listen(onFinal,onPartial){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('المتصفح دا مش بيدعم التعرف على الكلام — استخدم Chrome أو Safari، أو اكتب في الخانة');return false}
+  try{REC=new SR()}catch(e){return false}
+  alts=[]; var err=false;
+  REC.lang=(S.mode==='ar2en')?'ar-EG':(S.sttLang||'en-US'); REC.continuous=false; REC.interimResults=true; REC.maxAlternatives=5;
+  REC.onresult=function(e){
+    var interim='';
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      var r=e.results[i];
+      if(r.isFinal){for(var k=0;k<r.length;k++){if(r[k]&&r[k].transcript)alts.push(r[k].transcript)}}
+      else interim+=r[0].transcript+' ';
+    }
+    if(interim&&onPartial)onPartial(interim.trim());
+  };
+  REC.onerror=function(e){
+    err=true;
+    var m={'not-allowed':'لازم تسمح بالمايك','no-speech':'مسألتش — جرّب تاني','network':'التعرف على الكلام محتاج نت','audio-capture':'مفيش مايك'}[e.error]||('مشكلة: '+e.error);
+    $('live').textContent=m; if(onPartial)onPartial('');
+  };
+  REC.onend=function(){
+    if(alts.length&&onFinal) onFinal(alts.slice());
+    else if(!err&&onFinal) onFinal([]);
+    listening=false; micUI(false);
+  };
+  try{REC.start()}catch(e){return false}
+  listening=true; micUI(true); $('live').textContent='…';
+  clearTimeout(recTimer); recTimer=setTimeout(function(){try{REC.stop()}catch(e){}},15000);
+  return true;
+}
+function micUI(on){
+  var b=$('btn-mic'); if(!b)return;
+  b.classList.toggle('rec',!!on);
+  $('hint').textContent=on?'بسمعك… اتكلم':'اضغط المايك واتكلم إنجليزي';
+  if(on) status('بتسمعك…'); else if(!busy) status('جاهز');
+}
+
+function addCatchCard(m,res,hisText){
+  if(!m||!m.wrong||!m.right) return;
+  var nw=nrm(m.wrong), nr=nrm(m.right), rep=nrm(res&&res.reply);
+  if(nw===nr||nw.length<2) return;
+  if(rep.indexOf(nw)<0) return;                 /* the mistake must really be in her reply */
+  var d=document.createElement('div'); d.className='catch';
+  d.innerHTML='<div class="q">🔍 غلطة مقصودة في كلامي — تقدر تمسكها؟</div>'+
+    '<div class="row2"><input placeholder="اكتب التصحيح بالإنجليزي…"><button>ابعت</button><button class="mic2" style="background:#245c47">🎤</button></div>';
+  var inp=d.querySelector('input'), send=d.querySelector('button'), mic=d.querySelector('.mic2');
+  function submit(){
+    var v=inp.value.trim(); if(!v) return;
+    var sc=scoreDrill(m.right,v);
+    var box=document.createElement('div');
+    if(sc.score>=65){
+      box.className='ok'; box.textContent='✅ صح! المفروض: '+m.right+(m.why_ar?' — '+m.why_ar:'');
+      S.catches=(S.catches||0)+1; updScore();
+    } else {
+      box.className='no'; box.textContent='❌ لأ، جرّب تاني. الرد كان فيه: '+m.wrong;
+    }
+    d.querySelector('.row2').replaceWith(box);
+  }
+  send.onclick=submit;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();submit()} });
+  mic.onclick=function(){
+    stopSpeak();
+    listen(function(a){
+      if(!a.length) return;
+      inp.value=a.slice().sort(function(x,y){return toks(y).length-toks(x).length})[0];
+      submit();
+    },function(p){ inp.value=p });
+  };
+  $('chat').appendChild(d); scrollChat();
+}
+function updScore(){
+  var el=$('chname'); if(!el) return;
+  var mn=S.mode==='chat'?'محادثة':(S.mode==='ar2en'?'عربي→إنجليزي':'إنجليزي→معنى');
+  el.textContent=CHARS[S.char].name+' · '+mn+' · 🎯 '+(S.catches||0);
+}
+
+/* ---------- flow ---------- */
+var GREET={
+ leila:{en:"Hey! I'm Leila. I'm really glad we get to talk. So tell me — how was your day today?",ar:"أهلاً! أنا ليلى. مبسوطة إننا هنتكلم. قولي، يومك كان إيه النهاردة؟"},
+ zaid:{en:"Hey, I'm Zaid. Good to finally talk to you. So tell me — how was your day?",ar:"أهلاً بيك، أنا زيد. تشرفنا والله. قولي بقى، يومك كان إيه؟"}
+};
+function remember(res,hisText){
+  try{
+    S.mem=S.mem||{name:'',weak:[],summary:'',turns:0};
+    if(res.name&&typeof res.name==='string'&&res.name.length<25&&/^[A-Za-z\u0600-\u06FF \-']+$/.test(res.name)) S.mem.name=res.name.trim();
+    if(res.summary&&typeof res.summary==='string') S.mem.summary=res.summary.slice(0,220);
+    S.mem.turns=(S.mem.turns||0)+1;
+    var add=[];
+    (res.corrections||[]).forEach(function(c){ if(c&&c.wrong){ String(c.wrong).split(/\s+/).forEach(function(w){ var k=w.toLowerCase().replace(/[^a-z']/g,''); if(k.length>2) add.push(k) }) } });
+    (res.pron||[]).forEach(function(p){ var w=(typeof p==='string')?p:(p&&(p.english||p.word)); if(w){ var k=String(w).toLowerCase().replace(/[^a-z']/g,''); if(k.length>2) add.push(k) } });
+    S.mem.weak=S.mem.weak||[];
+    add.forEach(function(w){ if(S.mem.weak.indexOf(w)<0) S.mem.weak.push(w) });
+    if(S.mem.weak.length>20) S.mem.weak=S.mem.weak.slice(-20);
+  }catch(e){}
+}
+function buildMsgs(){
+  var msgs=[{role:'system',content:systemPrompt()}];
+  S.hist.slice(-8).forEach(function(m){msgs.push({role:m.role,content:m.content})});
+  return msgs;
+}
+function startChat(){
+  var c=CHARS[S.char];
+  $('v-pick').classList.add('hidden');
+  $('chat').classList.add('on');
+  $('v-stage').classList.remove('hidden');
+  $('v-bar').style.display='block';
+  $('chname').textContent=c.name;
+  var mb=$('modebadge'); if(mb) mb.style.display='none';
+  var sc0=$('score'); if(sc0) sc0.style.display='none';
+  updScore();
+  $('ch-leila').classList.toggle('hidden',S.char!=='leila');
+  $('ch-zaid').classList.toggle('hidden',S.char!=='zaid');
+  if(window.Anim)try{Anim.mount()}catch(e){}
+  $('chat').innerHTML=''; S.hist=[]; busy=false; S.catches=0; S.mem={name:'',weak:[],summary:'',turns:0}; updScore();
+  S.voice=pickVoice(c.voice);
+  var g=GREET[S.char];
+  if(S.mode==='ar2en') g={en:'Say anything in Arabic — I will give you the English for it. Ready?',ar:'قول أي حاجة بالعربي وأنا أقولك الإنجليزي بتاعها. جاهز؟'};
+  if(S.mode==='en2ar') g={en:'Say a sentence in English and I will tell you what it means in Arabic. Go ahead!',ar:'قول جملة بالإنجليزي وأنا أقولك معناها بالعربي. اتفضل!'};
+  addBubble('bot',g.en,g.ar);
+  setTimeout(function(){ var c=$('chat'); if(c) c.scrollTop=0; },60);
+  S.hist.push({role:'assistant',content:g.en});
+  status('بتتكلم…');
+  setTimeout(function(){ speak(g.en,null,function(){ status('جاهز') }) },350);
+  $('live').textContent='';
+}
+function sendUser(text){
+  text=String(text||'').trim(); if(!text||busy) return;
+  stopSpeak(); delTyping();
+  addBubble('me',text,'');
+  S.hist.push({role:'user',content:text});
+  $('txt').value=''; $('live').textContent='';
+  busy=true; $('btn-mic').classList.add('busy'); status('بتفكر…'); addTyping();
+  var started=Date.now();
+  askEngine(buildMsgs()).then(function(raw){
+    var res=parseOut(raw);
+    if(!res.reply) res.reply='Sorry, could you say that again?';
+    delTyping();
+    S.hist.push({role:'assistant',content:res.reply});
+    addBubble('bot',res.reply,res.ar,res.note_ar);
+    remember(res,text);
+    addFixCard(res,text);
+    if(res.mistake&&res.mistake.right) addCatchCard(res.mistake,res,text);
+    busy=false; $('btn-mic').classList.remove('busy');
+    status('بتتكلم…');
+    speak(res.reply,null,function(){ status('جاهز') });
+  }).catch(function(err){
+    delTyping(); busy=false; $('btn-mic').classList.remove('busy');
+    var secs=err&&err.message==='limit'?Math.max(5,(pollWait||45)):0;
+    status('جاهز');
+    var d=document.createElement('div');
+    d.className='msg bot';
+    d.innerHTML='<div class="en">Sorry — I need you to sign in first, then we can keep talking.</div>'+
+      '<div class="ar">معلش، لازم تسجّل دخول مجاني مرة واحدة (من غير كارت) عشان المحادثة تشتغل.</div>'+
+      '<button class="drill" id="btn-retry" style="margin-top:8px">🔓 سجّل دخول مجاني</button>';
+    $('chat').appendChild(d); scrollChat();
+    var rb=$('btn-retry'); if(rb) rb.onclick=function(){
+      ensurePuter().then(function(ok){
+        if(!ok||!puter.auth){ toast('مش قادر أحمّل المحرك'); return; }
+        puter.auth.signIn().then(function(){ usePuter=true; d.remove(); var last=S.hist.pop(); sendUser(last&&last.content||'hello'); })
+          .catch(function(){ toast('تسجيل الدخول اتلغى'); });
+      });
+    };
+  });
+}
+function startDrill(sentence,btn){
+  btn.disabled=true; btn.textContent='بسمعك… اسمع الجملة الأول';
+  stopSpeak();
+  speak(sentence,0.8,function(){
+    if(!sttOk()){ btn.disabled=false; btn.textContent='🎤 اتدرّب على الجملة الصح'; toast('التعرف على الكلام مش متاح هنا — اكتب في الخانة'); return; }
+    btn.textContent='بسمعك… قول الجملة';
+    listen(function(alts){
+      btn.disabled=false;
+      if(!alts.length){ btn.textContent='🎤 جرّب تاني'; return; }
+      var best=alts.slice().sort(function(a,b){return toks(b).length-toks(a).length})[0];
+      var r=scoreDrill(sentence,best);
+      var col=r.score>=85?'#2ee6a8':r.score>=60?'#ffc857':'#ff6b81';
+      btn.innerHTML='<span style="color:'+col+'">🎯 '+r.score+'%</span> — '+r.ok+'/'+r.n+' كلمة صح · قولها تاني';
+      btn.onclick=function(){ startDrill(sentence,btn) };
+      if(r.score>=85){ speak('Perfect!',0.95) }
+      else { speak(sentence,0.7) }
+    },function(p){ btn.textContent='… '+p });
+  });
+}
+
+/* ---------- init ---------- */
+function init(){
+  if(window.speechSynthesis){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; setTimeout(loadVoices,500); }
+  document.querySelectorAll('.ccard').forEach(function(el){
+    el.onclick=function(){
+      document.querySelectorAll('.ccard').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on'); S.char=el.getAttribute('data-ch');
+    };
+  });
+  document.querySelectorAll('.lvl').forEach(function(el){
+    el.onclick=function(){
+      document.querySelectorAll('.lvl').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on'); S.level=el.getAttribute('data-lv');
+    };
+  });
+  document.querySelectorAll('.mode').forEach(function(el){
+    el.onclick=function(){
+      document.querySelectorAll('.mode').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on'); S.mode=el.getAttribute('data-md');
+    };
+  });
+  $('btn-start').onclick=startChat;
+  $('btn-mic').onclick=function(){
+    if(busy) return;
+    if(listening){ try{REC.stop()}catch(e){} return; }
+    stopSpeak();
+    listen(function(alts){
+      if(!alts.length){ $('live').textContent=''; return; }
+      var best=alts.slice().sort(function(a,b){return toks(b).length-toks(a).length})[0];
+      $('live').textContent=best;
+      sendUser(best);
+    },function(p){ $('live').textContent='… '+p });
+  };
+  var vb=$('btn-voice'), sheet=$('sheet-voice'), sel=$('sel-tts');
+  if(vb&&sheet){
+    vb.onclick=function(){ sheet.classList.remove('hidden'); if(sel) sel.value=currentTtsVoice(); };
+    $('btn-voice-close').onclick=function(){ sheet.classList.add('hidden'); };
+    sheet.onclick=function(e){ if(e.target===sheet) sheet.classList.add('hidden'); };
+    if(sel) sel.onchange=function(){ S.settings=S.settings||{}; S.settings.ttsVoice=this.value; try{localStorage.setItem('talk.v1',JSON.stringify({ttsVoice:this.value}))}catch(e){} };
+    $('btn-voice-try').onclick=function(){ stopSpeak(); speak("Hi! It's really nice to meet you. How are you doing today?",null); };
+  }
+  try{ var st=JSON.parse(localStorage.getItem('talk.v1')||'{}'); if(st&&st.ttsVoice){ S.settings=S.settings||{}; S.settings.ttsVoice=st.ttsVoice; } }catch(e){}
+  var langBtn=$('btn-lang');
+  if(langBtn) langBtn.onclick=function(){
+    S.sttLang=(S.sttLang==='ar-EG')?'en-US':'ar-EG';
+    langBtn.textContent=(S.sttLang==='ar-EG')?'AR':'EN';
+    langBtn.style.color=(S.sttLang==='ar-EG')?'#7ff0c0':'#b9c0e0';
+    toast(S.sttLang==='ar-EG'?'هسمعك عربي':'هسمعك إنجليزي');
+  };
+  $('btn-send').onclick=function(){ sendUser($('txt').value) };
+  $('txt').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); sendUser(this.value) } });
+  $('btn-restart').onclick=function(){
+    stopSpeak(); if(listening){try{REC.stop()}catch(e){}} 
+    $('v-stage').classList.add('hidden'); $('v-bar').style.display='none';
+    $('v-pick').classList.remove('hidden'); $('chat').classList.remove('on'); $('chat').innerHTML='';
+  };
+  $('chat').addEventListener('click',function(e){
+    var t=e.target.closest?e.target.closest('[data-w]'):null;
+    if(!t) return;
+    var w=t.getAttribute('data-w'); if(!w||busy) return;
+    var inBot=t.closest('.msg.bot'); if(!inBot) return;
+    sendUser('يعني إيه "'+w+'"؟');
+  });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){ stopSpeak() } });
+  /* engine hint */
+  setTimeout(function(){
+    ensurePuter().then(function(ok){
+      if(!ok) return;
+      try{
+        puter.auth.isSignedIn().then(function(v){
+          usePuter=!!v; if(v) $('btn-accel').classList.add('hidden');
+          else $('btn-accel').classList.remove('hidden');
+        }).catch(function(){ $('btn-accel').classList.remove('hidden'); });
+      }catch(e){ $('btn-accel').classList.remove('hidden'); }
+    });
+  },800);
+  var acc=$('btn-accel');
+  if(acc) acc.onclick=function(){
+    acc.textContent='…';
+    ensurePuter().then(function(ok){
+      if(!ok||!puter.auth){ acc.textContent='🔓 سجّل دخول'; toast('مش قادر أحمّل المحرك — اتأكد من النت'); return; }
+      return puter.auth.signIn().then(function(){
+        usePuter=true; acc.classList.add('hidden'); toast('تمام! المحادثة شغالة');
+      }).catch(function(){ acc.textContent='🔓 سجّل دخول'; toast('تسجيل الدخول اتلغى'); });
+    });
+  };
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+
+/* ---------- animated characters (2D puppet: jaw + blink + head motion) ---------- */
+var Anim=(function(){
+  var MP={
+    leila:{eyeY:0.417,eyeH:0.050,mouthY:0.622,mouthH:0.050,eyesX:[0.400,0.607]},
+    zaid:{eyeY:0.360,eyeH:0.046,mouthY:0.525,mouthH:0.048,eyesX:[0.470,0.620]}
+  };
+  var st={};
+  var raf=null, talking=false, level=0, targetLevel=0;
+  var aud=null, ac=null, an=null, freq=null, analyserDead=0, useAnalyser=false;
+  var forceLevel=null, forceBlink=null, lastDraw=0;
+
+  function gauss(d,s){ return Math.exp(-(d*d)/(2*s*s)); }
+
+  function make(key){
+    var wrap=document.getElementById('ch-'+key); if(!wrap) return null;
+    if(wrap.__anim) return wrap.__anim;
+    var img=wrap.querySelector('img'); if(!img) return null;
+    var cv=document.createElement('canvas');
+    cv.className='chanim';
+    cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:50% 45%;will-change:transform';
+    img.style.display='none';
+    wrap.insertBefore(cv,wrap.firstChild);
+    var o={key:key,cv:cv,ctx:cv.getContext('2d'),img:img,ready:false,iw:0,ih:0,
+           blink:0,nextBlink:performance.now()+2000+Math.random()*2500,
+           tilt:0,tiltTarget:0,nextTilt:performance.now()+3500+Math.random()*4000,tiltHold:0};
+    var im=new Image();
+    im.onload=function(){ o.ready=true; o.iw=im.width; o.ih=im.height; };
+    im.onerror=function(){ img.style.display=''; cv.style.display='none'; };
+    im.src=img.getAttribute('src');
+    wrap.__anim=o;
+    return o;
+  }
+
+
+  var _lidCache={};
+  function skinTone(o,cx,cy,rx,ry){
+    // average colour of a patch just above the eye
+    try{
+      var t=document.createElement('canvas'); t.width=8; t.height=8;
+      var g=t.getContext('2d');
+      g.drawImage(o.img, cx-rx, cy-ry*2.2, rx*2, ry*1.2, 0,0,8,8);
+      var d=g.getImageData(0,0,8,8).data, r=0,gg=0,b=0,n=0;
+      for(var i=0;i<d.length;i+=4){ r+=d[i]; gg+=d[i+1]; b+=d[i+2]; n++; }
+      return [r/n,gg/n,b/n];
+    }catch(e){ return [205,160,130]; }
+  }
+  function drawLids(o,ctx,cw,ch,s,dx,dy,P){
+    var ex=P.eyesX||[0.40,0.605];
+    var eyeY=dy+P.eyeY*o.ih*s, rx=0.085*o.iw*s, ry=0.050*o.ih*s;
+    var k=Math.min(1,o.blink);
+    for(var i=0;i<ex.length;i++){
+      var cx=dx+ex[i]*o.iw*s;
+      var col=skinTone(o, ex[i]*o.iw, P.eyeY*o.ih, 0.06*o.iw, 0.05*o.ih);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx,eyeY,rx,ry,0,0,Math.PI*2);
+      ctx.clip();
+      var top=eyeY-ry, h=ry*2*k;
+      var grd=ctx.createLinearGradient(0,top,0,top+h);
+      grd.addColorStop(0,'rgba('+col.map(Math.round).join(',')+',0.98)');
+      grd.addColorStop(0.75,'rgba('+col.map(function(v){return Math.round(v*0.92)}).join(',')+',0.99)');
+      grd.addColorStop(1,'rgba('+Math.round(col[0]*0.62)+','+Math.round(col[1]*0.62)+','+Math.round(col[2]*0.66)+',1)');
+      ctx.fillStyle=grd;
+      ctx.fillRect(cx-rx,top,rx*2,h);
+      ctx.restore();
+    }
+  }
+
+  /* draw the portrait with a continuous vertical warp: rows near the mouth are
+     stretched (jaw drops), rows near the eyes are squeezed (blink). One smooth
+     mapping, so no seams. */
+  function render(o){
+    if(!o.ready) return;
+    var wrap=o.cv.parentNode; if(!wrap) return;
+    var cw=wrap.clientWidth||1, ch=wrap.clientHeight||1;
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    if(o.cv.width!==Math.round(cw*dpr)||o.cv.height!==Math.round(ch*dpr)){
+      o.cv.width=Math.round(cw*dpr); o.cv.height=Math.round(ch*dpr);
+    }
+    var ctx=o.ctx;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cw,ch);
+    var s=Math.max(cw/o.iw,ch/o.ih);
+    var dw=o.iw*s, dh=o.ih*s;
+    var dx=(cw-dw)/2, dy=(ch-dh)*0.22;
+    var P=MP[o.key]||MP.leila;
+    var mY=P.mouthY*o.ih, mS=P.mouthH*o.ih;
+    var eY=P.eyeY*o.ih, eS=P.eyeH*o.ih;
+    var A=level*0.50, B=o.blink*0.30;
+
+    if(A<0.01&&B<0.01){
+      // identity: one blit
+      ctx.drawImage(o.img,dx,dy,dw,dh);
+    } else {
+      var rows=[], y=0;
+      while(y<o.ih){
+        var step = (y>o.ih*0.24 && y<o.ih*0.78) ? 2.5 : 14;
+        rows.push(y); y+=step;
+      }
+      rows.push(o.ih);
+      var D=0;
+      for(var i=0;i<rows.length-1;i++){
+        var y0=rows[i], y1=rows[i+1], cy=(y0+y1)/2, hgt=(y1-y0);
+        var slope=0;
+        if(B>0.001){
+          slope -= B*gauss(cy-eY,eS*0.95);
+          slope += B*0.85*gauss(cy-(eY+2.6*eS),eS*1.7);
+        }
+        if(A>0.001){
+          slope += A*gauss(cy-mY,mS*0.72);
+          slope -= A*0.60*gauss(cy-(mY+2.9*mS),mS*1.7);
+        }
+        var d0=D, d1=D+slope*hgt;
+        D=d1;
+        var dy0=dy+s*(y0+d0), dy1=dy+s*(y1+d1);
+        if(dy1<0||dy0>ch) continue;
+        ctx.drawImage(o.img,0,y0,o.iw,y1-y0,dx,dy0,dw,(dy1-dy0)+0.7);
+      }
+    }
+    var tt=performance.now()/1000;
+    var rot=1.05*Math.sin(tt*0.40)+o.tilt;
+    var ty=1.6*Math.sin(tt*0.60)+(talking?2.2*Math.sin(tt*3.4)*level:0);
+    var sc=1.07+0.008*Math.sin(tt*0.52);
+    o.cv.style.transform='rotate('+rot.toFixed(2)+'deg) translateY('+ty.toFixed(1)+'px) scale('+sc.toFixed(4)+')';
+  }
+
+  function synth(now){
+    var a=Math.sin(now*0.021)+Math.sin(now*0.033+1.7)+Math.sin(now*0.013+0.6)+Math.sin(now*0.047+2.3);
+    var v=(a+4)/8;
+    v=Math.pow(Math.max(0,v),0.85);
+    var p=Math.sin(now*0.0042+1.1);
+    if(p<-0.6) v*=0.12;
+    return Math.min(1,0.10+0.95*v);
+  }
+
+  function loop(){
+    raf=requestAnimationFrame(loop);
+    if(document.hidden) return;
+    var now=performance.now();
+    var real=-1;
+    if(useAnalyser&&an&&aud&&!aud.paused&&!aud.ended){
+      an.getByteTimeDomainData(freq);
+      var mx=0;
+      for(var i=0;i<freq.length;i++){ var d=Math.abs(freq[i]-128); if(d>mx) mx=d; }
+      real=Math.min(1,mx/40);
+      if(real<0.02){ analyserDead+=16; if(analyserDead>800){ useAnalyser=false; } } else analyserDead=0;
+    }
+    if(talking){ targetLevel = real>=0 ? Math.max(0.12,real) : synth(now); }
+    else { targetLevel = 0.015+0.015*Math.sin(now*0.0012); }
+    if(forceLevel!=null) targetLevel=forceLevel;
+    level += (targetLevel-level)*0.38;
+    for(var k in st){
+      var o=st[k]; if(!o||!o.cv) continue;
+      var wrap=o.cv.parentNode;
+      if(!wrap||wrap.classList.contains('hidden')||!wrap.clientWidth) continue;
+      if(now>o.nextBlink){
+        o.blink=1; o.nextBlink=now+2400+Math.random()*3400;
+        if(Math.random()<0.22) setTimeout(function(){o.blink=1;},180);
+      }
+      o.blink*=0.70; if(o.blink<0.02) o.blink=0;
+      if(forceBlink!=null) o.blink=forceBlink;
+      if(now>o.nextTilt){
+        o.tiltTarget=(Math.random()<0.5?-1:1)*(1.4+Math.random()*1.6);
+        o.tiltHold=now+1000+Math.random()*900;
+        o.nextTilt=now+5200+Math.random()*5200;
+      }
+      if(o.tiltHold&&now>o.tiltHold){ o.tiltTarget=0; o.tiltHold=0; }
+      o.tilt += (o.tiltTarget-o.tilt)*0.05;
+      render(o);
+    }
+  }
+
+  function start(){ if(!raf) raf=requestAnimationFrame(loop); }
+  function mount(){ ['leila','zaid'].forEach(function(k){ var o=make(k); if(o) st[k]=o; }); start(); }
+
+  function attachAudio(a){
+    try{
+      if(!a) return;
+      aud=a;
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+      if(!ac) ac=new AC();
+      if(ac.state==='suspended') ac.resume();
+      if(!an){ an=ac.createAnalyser(); an.fftSize=256; freq=new Uint8Array(an.fftSize); }
+      var src=ac.createMediaElementSource(a);
+      src.connect(an); an.connect(ac.destination);
+      useAnalyser=true; analyserDead=0;
+    }catch(e){ useAnalyser=false; }
+  }
+
+  function setTalking(on){ talking=!!on; if(on) analyserDead=0; }
+  function debug(l,b){ forceLevel=l; forceBlink=b; }
+
+  return {mount:mount,setTalking:setTalking,attachAudio:attachAudio,params:MP,debug:debug};
+})();
+
+
+</script>
+</body>
+</html>
