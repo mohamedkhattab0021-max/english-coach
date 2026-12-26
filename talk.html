@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<title>اتكلم مع حد — محادثة إنجليزي بالصوت</title>
+<meta name="description" content="اتكلم إنجليزي بصوتك مع شخصية بتسمعك وترد عليك وتصحح نطقك وأخطاءك">
+<meta name="theme-color" content="#0f1220">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1220; --bg2:#161a2e; --card:#1c2138; --card2:#232a45;
+  --ink:#eef1ff; --ink2:#b9c0e0; --muted:#7f88ad; --line:#2b3350;
+  --accent:#7c5cff; --accent2:#22d3ee; --good:#2ee6a8; --bad:#ff6b81; --warn:#ffc857;
+  --sans:'Cairo',system-ui,-apple-system,sans-serif; --disp:'Fredoka','Cairo',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--sans);background:radial-gradient(1200px 600px at 50% -10%,#252b52 0%,#0f1220 60%);color:var(--ink);overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+.hidden{display:none!important}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer}
+
+/* picker */
+.pick{flex:1;overflow:auto;padding:26px 18px 30px;text-align:center}
+.pick h1{font-family:var(--disp);font-size:1.7rem;margin-bottom:6px;background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pick p{color:var(--ink2);font-size:.86rem;line-height:1.7;margin-bottom:20px}
+.cards{display:flex;gap:12px;justify-content:center;margin-bottom:18px}
+.ccard{width:150px;border-radius:22px;background:linear-gradient(180deg,#232a45,#1a1f34);border:2px solid var(--line);padding:10px 8px 12px;transition:.15s}
+.ccard.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25),0 12px 30px rgba(124,92,255,.25)}
+.ccard svg{width:100%;height:120px;display:block}
+.ccard .nm{font-family:var(--disp);font-size:1rem;margin-top:4px}
+.ccard .ds{font-size:.68rem;color:var(--muted);line-height:1.5;margin-top:2px}
+.lvls{display:flex;gap:8px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
+.lvl{padding:8px 16px;border-radius:999px;background:#1b2038;border:1.5px solid var(--line);font-size:.82rem;font-weight:700;color:var(--ink2)}
+.lvl.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.go{width:100%;max-width:360px;padding:16px;border-radius:18px;background:linear-gradient(90deg,#7c5cff,#5b8cff);color:#fff;font-weight:800;font-size:1rem;box-shadow:0 10px 30px rgba(124,92,255,.35)}
+.note{font-size:.7rem;color:var(--muted);margin-top:14px;line-height:1.7}
+
+/* stage */
+.stage{position:relative;height:31vh;min-height:200px;max-height:280px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;flex:none}
+.stage .halo{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 62%,rgba(124,92,255,.35),transparent 72%)}
+.stage svg.ch{height:100%;width:auto;filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}
+.chname{position:absolute;top:10px;right:14px;background:rgba(20,24,42,.7);border:1px solid var(--line);padding:5px 12px;border-radius:999px;font-size:.76rem;font-weight:800;color:var(--ink2);backdrop-filter:blur(8px)}
+.status{position:absolute;top:10px;left:14px;font-size:.72rem;font-weight:700;color:var(--accent2);background:rgba(20,24,42,.7);padding:5px 12px;border-radius:999px;border:1px solid var(--line)}
+.mouth{transition:transform .09s}
+.talking .mouth{animation:talk .26s infinite alternate}
+@keyframes talk{from{transform:scaleY(1)}to{transform:scaleY(2.1)}}
+.blink{transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.1)}}
+
+/* chat */
+.chat{flex:1;overflow-y:auto;padding:10px 14px 6px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:10px 13px;border-radius:16px;font-size:.92rem;line-height:1.6;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.bot{align-self:flex-start;background:linear-gradient(180deg,#262d4d,#1e2440);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;background:linear-gradient(180deg,#4b3aa8,#3a2d85);border-bottom-right-radius:5px}
+.msg .en{direction:ltr;text-align:left;font-family:var(--disp)}
+.msg .ar{font-size:.78rem;color:#b9c0e0;margin-top:5px;border-top:1px dashed rgba(255,255,255,.14);padding-top:5px}
+.msg.me .en{font-weight:600}
+.fix{align-self:flex-start;max-width:92%;background:#1a1f36;border:1px solid #3a2f5e;border-radius:14px;padding:9px 12px;font-size:.8rem}
+.fix .hd{display:flex;align-items:center;gap:6px;color:var(--warn);font-weight:800;font-size:.78rem;margin-bottom:6px}
+.fix .it{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;direction:ltr;font-family:var(--disp);font-size:.84rem}
+.fix .wr{color:var(--bad);text-decoration:line-through;text-decoration-thickness:1px}
+.fix .ri{color:var(--good)}
+.fix .why{font-family:var(--sans);direction:rtl;color:var(--ink2);font-size:.76rem;line-height:1.6;width:100%;margin-top:2px}
+.fix .drill{margin-top:8px;background:#2a2350;border:1px solid #4b3aa8;color:#cfc4ff;padding:7px 12px;border-radius:10px;font-size:.78rem;font-weight:800}
+.fix .pron{font-size:.74rem;color:#9aa3c7;margin-top:6px}
+.fix .pron b{direction:ltr;display:inline-block;color:#ffd9a0;font-family:var(--disp)}
+
+/* bottom bar */
+.bar{flex:none;padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(15,18,32,0),#0f1220 40%);border-top:1px solid rgba(43,51,80,.6)}
+.bar .row{display:flex;align-items:center;gap:10px}
+.mic{width:64px;height:64px;border-radius:50%;background:linear-gradient(160deg,#8b6bff,#5b3df0);display:grid;place-items:center;flex:none;box-shadow:0 6px 20px rgba(124,92,255,.45);transition:.15s}
+.mic.rec{background:linear-gradient(160deg,#ff6b81,#e0344f);box-shadow:0 0 0 10px rgba(255,107,129,.14),0 6px 20px rgba(255,107,129,.45);animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 8px rgba(255,107,129,.14)}50%{box-shadow:0 0 0 22px rgba(255,107,129,.04)}}
+.mic svg{width:28px;height:28px}
+.mic.busy{opacity:.55;pointer-events:none}
+.inp{flex:1;display:flex;gap:8px;align-items:center;background:#1a2038;border:1px solid var(--line);border-radius:16px;padding:6px 8px 6px 12px}
+.inp input{flex:1;background:none;border:none;outline:none;color:var(--ink);font-family:var(--sans);font-size:.9rem;padding:8px 0;direction:ltr}
+.inp button{background:#2b3358;color:var(--ink2);width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:1rem}
+.live{font-size:.78rem;color:var(--accent2);min-height:18px;margin:0 4px 6px;direction:ltr;font-family:var(--disp);text-align:left}
+.hint{font-size:.68rem;color:var(--muted);text-align:center;margin-top:6px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#2b3358;color:#fff;padding:9px 15px;border-radius:12px;font-size:.8rem;font-weight:700;z-index:99;opacity:0;transition:.2s;pointer-events:none;max-width:90%;text-align:center}
+.toast.on{opacity:1}
+.top{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
+.tbtn{background:rgba(20,24,42,.75);border:1px solid var(--line);color:var(--ink2);padding:6px 11px;border-radius:999px;font-size:.72rem;font-weight:800}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== picker ===== -->
+  <section class="pick" id="v-pick">
+    <h1>اتكلم مع حد</h1>
+    <p>اختار شخصيتك، واتكلم معاها إنجليزي بصوتك في أي موضوع.<br>هي ترد عليك، وتصحح نطقك وأخطاءك في نفس الوقت.</p>
+    <div class="cards">
+      <button class="ccard on" data-ch="leila">
+        <svg viewBox="0 0 200 240">
+          <defs><radialGradient id="gl1" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#7c5cff" stop-opacity=".55"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient></defs>
+          <circle cx="100" cy="120" r="95" fill="url(#gl1)"/>
+          <path d="M40 240c0-38 27-62 60-62s60 24 60 62z" fill="#3b4a8f"/>
+          <path d="M70 178h60v26a30 30 0 0 1-60 0z" fill="#e8b18d"/>
+          <ellipse cx="100" cy="128" rx="52" ry="58" fill="#f2c39f"/>
+          <path d="M48 120c0-42 23-66 52-66s52 24 52 66c0 6-1 12-2 17-4-30-16-44-30-48-6 12-38 14-58 10-6 6-10 16-12 38-1-5-2-11-2-17z" fill="#2e2440"/>
+          <path d="M44 122c-6 30-2 58 8 74-14-4-22-26-20-52 1-12 5-20 12-22z" fill="#2e2440"/>
+          <path d="M156 122c6 30 2 58-8 74 14-4 22-26 20-52-1-12-5-20-12-22z" fill="#2e2440"/>
+          <ellipse cx="78" cy="126" rx="9" ry="10" fill="#fff"/>
+          <ellipse cx="122" cy="126" rx="9" ry="10" fill="#fff"/>
+          <circle cx="79" cy="127" r="5.6" fill="#4a3427"/>
+          <circle cx="123" cy="127" r="5.6" fill="#4a3427"/>
+          <circle cx="77" cy="125" r="1.8" fill="#fff"/>
+          <circle cx="121" cy="125" r="1.8" fill="#fff"/>
+          <path d="M68 112q10-7 20-2" stroke="#3a2b22" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+          <path d="M112 110q10-5 20 2" stroke="#3a2b22" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+          <path d="M99 132v10q-4 4-8 5" stroke="#d99a76" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="66" cy="146" rx="10" ry="6" fill="#f0a08c" opacity=".45"/>
+          <ellipse cx="134" cy="146" rx="10" ry="6" fill="#f0a08c" opacity=".45"/>
+          <ellipse class="mouth" cx="100" cy="157" rx="9" ry="3.6" fill="#b4475c"/>
+          <path d="M88 156q12 6 24 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
+        </svg>
+        <div class="nm">ليلى</div>
+        <div class="ds">بنت ودودة، بتتكلم بسيط<br>وبتحب تعرف عنك أكتر</div>
+      </button>
+
+      <button class="ccard" data-ch="zaid">
+        <svg viewBox="0 0 200 240">
+          <defs><radialGradient id="gl2" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#22d3ee" stop-opacity=".5"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient></defs>
+          <circle cx="100" cy="120" r="95" fill="url(#gl2)"/>
+          <path d="M34 240c0-40 30-66 66-66s66 26 66 66z" fill="#1f6f7a"/>
+          <path d="M62 240c0-34 16-52 38-52s38 18 38 52z" fill="#2a8b93"/>
+          <path d="M70 178h60v26a30 30 0 0 1-60 0z" fill="#e3b492"/>
+          <path d="M52 122c-14-4-24-14-28-26 12 4 20 2 26-2z" fill="#e3b492"/>
+          <path d="M148 122c14-4 24-14 28-26-12 4-20 2-26-2z" fill="#e3b492"/>
+          <ellipse cx="100" cy="128" rx="50" ry="57" fill="#f0c6a4"/>
+          <path d="M50 116c2-40 24-62 50-62s48 22 50 62c-8-16-18-26-26-30-4 10-16 14-28 14-14 0-30 4-38 20z" fill="#cfd8ea"/>
+          <path d="M50 112c-8 26-6 52 4 70-12-8-16-30-12-50 2-10 4-16 8-20z" fill="#cfd8ea"/>
+          <path d="M150 112c8 26 6 52-4 70 12-8 16-30 12-50-2-10-4-16-8-20z" fill="#cfd8ea"/>
+          <path d="M86 78l14-18 14 18z" fill="#e8f0ff" opacity=".9"/>
+          <ellipse cx="79" cy="126" rx="9" ry="10" fill="#fff"/>
+          <ellipse cx="121" cy="126" rx="9" ry="10" fill="#fff"/>
+          <circle cx="79" cy="127" r="5.6" fill="#1c9bb0"/>
+          <circle cx="121" cy="127" r="5.6" fill="#1c9bb0"/>
+          <circle cx="77" cy="125" r="1.8" fill="#fff"/>
+          <circle cx="119" cy="125" r="1.8" fill="#fff"/>
+          <path d="M69 112q10-6 20-1" stroke="#8c9bb5" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+          <path d="M111 111q10-5 20 1" stroke="#8c9bb5" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+          <path d="M99 132v10q-4 4-8 5" stroke="#d3a07c" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse class="mouth" cx="100" cy="157" rx="9" ry="3.6" fill="#8f3f52"/>
+          <path d="M100 60c4 6 4 12 0 16-4-4-4-10 0-16z" fill="#7ce7ff" opacity=".85"/>
+        </svg>
+        <div class="nm">زيد</div>
+        <div class="ds">شاب فانتازيا، هادي وذكي<br>وبيحب القصص والخطط</div>
+      </button>
+    </div>
+
+    <div class="lvls">
+      <button class="lvl" data-lv="beginner">مبتدئ</button>
+      <button class="lvl on" data-lv="intermediate">متوسط</button>
+      <button class="lvl" data-lv="advanced">متقدم</button>
+    </div>
+    <button class="go" id="btn-start">ابدأ المحادثة 🎙️</button>
+    <p class="note">مجاني بالكامل — مفيش اشتراك ولا كارت.<br>المحادثة بمحرك AI مجاني (Puter) — أول مرة بس هيسألك تسجيل دخول مجاني بـ Google أو إيميل، ٣٠ ثانية، وبعدها كل حاجة تمام.<br>محتاج نت + مايك.</p>
+  </section>
+
+  <!-- ===== chat ===== -->
+  <section class="stage hidden" id="v-stage">
+    <div class="halo"></div>
+    <div class="status" id="status">جاهز</div>
+    <div class="chname" id="chname">ليلى</div>
+    <div class="top"><button class="tbtn" id="btn-restart">محادثة جديدة</button><button class="tbtn hidden" id="btn-accel">🔓 سجّل دخول</button></div>
+    <svg class="ch" id="ch-leila" viewBox="0 0 200 240">
+      <defs><radialGradient id="gl1b" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#7c5cff" stop-opacity=".5"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="100" cy="120" r="95" fill="url(#gl1b)"/>
+      <path d="M40 240c0-38 27-62 60-62s60 24 60 62z" fill="#3b4a8f"/>
+      <path d="M70 178h60v26a30 30 0 0 1-60 0z" fill="#e8b18d"/>
+      <ellipse cx="100" cy="128" rx="52" ry="58" fill="#f2c39f"/>
+      <path d="M48 120c0-42 23-66 52-66s52 24 52 66c0 6-1 12-2 17-4-30-16-44-30-48-6 12-38 14-58 10-6 6-10 16-12 38-1-5-2-11-2-17z" fill="#2e2440"/>
+      <path d="M44 122c-6 30-2 58 8 74-14-4-22-26-20-52 1-12 5-20 12-22z" fill="#2e2440"/>
+      <path d="M156 122c6 30 2 58-8 74 14-4 22-26 20-52-1-12-5-20-12-22z" fill="#2e2440"/>
+      <g class="blink"><ellipse cx="78" cy="126" rx="9" ry="10" fill="#fff"/><ellipse cx="122" cy="126" rx="9" ry="10" fill="#fff"/><circle cx="79" cy="127" r="5.6" fill="#4a3427"/><circle cx="123" cy="127" r="5.6" fill="#4a3427"/><circle cx="77" cy="125" r="1.8" fill="#fff"/><circle cx="121" cy="125" r="1.8" fill="#fff"/></g>
+      <path d="M68 112q10-7 20-2" stroke="#3a2b22" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path d="M112 110q10-5 20 2" stroke="#3a2b22" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path d="M99 132v10q-4 4-8 5" stroke="#d99a76" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="66" cy="146" rx="10" ry="6" fill="#f0a08c" opacity=".45"/>
+      <ellipse cx="134" cy="146" rx="10" ry="6" fill="#f0a08c" opacity=".45"/>
+      <ellipse class="mouth" cx="100" cy="157" rx="9" ry="3.6" fill="#b4475c"/>
+    </svg>
+    <svg class="ch hidden" id="ch-zaid" viewBox="0 0 200 240">
+      <defs><radialGradient id="gl2b" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#22d3ee" stop-opacity=".45"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="100" cy="120" r="95" fill="url(#gl2b)"/>
+      <path d="M34 240c0-40 30-66 66-66s66 26 66 66z" fill="#1f6f7a"/>
+      <path d="M62 240c0-34 16-52 38-52s38 18 38 52z" fill="#2a8b93"/>
+      <path d="M70 178h60v26a30 30 0 0 1-60 0z" fill="#e3b492"/>
+      <path d="M52 122c-14-4-24-14-28-26 12 4 20 2 26-2z" fill="#e3b492"/>
+      <path d="M148 122c14-4 24-14 28-26-12 4-20 2-26-2z" fill="#e3b492"/>
+      <ellipse cx="100" cy="128" rx="50" ry="57" fill="#f0c6a4"/>
+      <path d="M50 116c2-40 24-62 50-62s48 22 50 62c-8-16-18-26-26-30-4 10-16 14-28 14-14 0-30 4-38 20z" fill="#cfd8ea"/>
+      <path d="M50 112c-8 26-6 52 4 70-12-8-16-30-12-50 2-10 4-16 8-20z" fill="#cfd8ea"/>
+      <path d="M150 112c8 26 6 52-4 70 12-8 16-30 12-50-2-10-4-16-8-20z" fill="#cfd8ea"/>
+      <path d="M100 60c4 6 4 12 0 16-4-4-4-10 0-16z" fill="#7ce7ff" opacity=".85"/>
+      <g class="blink"><ellipse cx="79" cy="126" rx="9" ry="10" fill="#fff"/><ellipse cx="121" cy="126" rx="9" ry="10" fill="#fff"/><circle cx="79" cy="127" r="5.6" fill="#1c9bb0"/><circle cx="121" cy="127" r="5.6" fill="#1c9bb0"/><circle cx="77" cy="125" r="1.8" fill="#fff"/><circle cx="119" cy="125" r="1.8" fill="#fff"/></g>
+      <path d="M69 112q10-6 20-1" stroke="#8c9bb5" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path d="M111 111q10-5 20 1" stroke="#8c9bb5" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path d="M99 132v10q-4 4-8 5" stroke="#d3a07c" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse class="mouth" cx="100" cy="157" rx="9" ry="3.6" fill="#8f3f52"/>
+    </svg>
+  </section>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="bar" id="v-bar" style="display:none">
+    <div class="live" id="live"></div>
+    <div class="row">
+      <button class="mic" id="btn-mic" aria-label="اتكلم">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></svg>
+      </button>
+      <div class="inp">
+        <input id="txt" placeholder="أو اكتب هنا بالإنجليزي…" autocomplete="off">
+        <button id="btn-send">➤</button>
+      </div>
+    </div>
+    <div class="hint" id="hint">اضغط المايك واتكلم إنجليزي — سيبها تسمعك</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="https://js.puter.com/v2/"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var CHARS={
+ leila:{name:'ليلى',en:'Leila',voice:'female',pitch:1.12,rate:0.97,
+  persona:'You are Leila, a warm, curious 24-year-old English conversation partner from London, chatting with Mohamed, an Egyptian man learning English. You are friendly, a little playful, and genuinely interested in his life, work and plans.'},
+ zaid:{name:'زيد',en:'Zaid',voice:'male',pitch:0.82,rate:0.93,
+  persona:'You are Zaid, a calm, clever young man from a fantasy world (an elf with silver hair), chatting with Mohamed, an Egyptian man learning English. You speak simply and warmly, you love stories, plans and imagining adventures, and you are curious about his world.'}
+};
+var LVL={beginner:'He is a beginner: use very simple words and short sentences (A1-A2). Speak slowly and clearly.',
+ intermediate:'He is intermediate (B1-B2): natural everyday English, but keep sentences short and clear.',
+ advanced:'He is advanced (C1): speak naturally and richly, use idioms, but stay clear.'};
+
+var S={char:'leila',level:'intermediate',hist:[],engine:'',voice:null,voices:[]};
+var usePuter=false;
+var busy=false,listening=false,REC=null,recTimer=null,alts=[];
+
+/* ---------- utils ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(m,ms){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},ms||2600)}
+function status(s){$('status').textContent=s}
+function setTalking(on){var st=$('v-stage');if(!st)return;st.classList.toggle('talking',!!on)}
+
+/* ---------- voices ---------- */
+function loadVoices(){
+  S.voices=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(function(v){return /^en/i.test(v.lang)});
+  if(!S.voices.length&&window.speechSynthesis) S.voices=speechSynthesis.getVoices();
+  S.voice=pickVoice(CHARS[S.char].voice);
+}
+function pickVoice(gender){
+  if(!S.voices.length) return null;
+  var fem=/(Samantha|Karen|Moira|Tessa|Victoria|Serena|Aria|Jenny|Zira|Michelle|Emma|Female|Google US English)/i;
+  var mal=/(Daniel|Alex|Fred|Aaron|Guy|Ryan|David|Mark|Male|Google UK English Male)/i;
+  var re=gender==='female'?fem:mal, other=gender==='female'?mal:fem;
+  var score=function(v){var s=0,n=v.name+' '+v.voiceURI;if(/en[-_]US|en[-_]GB/i.test(v.lang))s+=5;if(/Google|Natural|Neural|Premium|Enhanced/i.test(n))s+=6;if(re.test(n))s+=8;if(other.test(n))s-=6;if(v.localService)s+=1;return s};
+  return S.voices.slice().sort(function(a,b){return score(b)-score(a)})[0]||null;
+}
+function speak(text,rate,cb){
+  if(!window.speechSynthesis){if(cb)cb();return}
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text);
+  var c=CHARS[S.char];
+  u.lang=(S.voice&&S.voice.lang)||'en-US';
+  if(S.voice)u.voice=S.voice;
+  u.rate=rate||c.rate; u.pitch=c.pitch;
+  u.onstart=function(){setTalking(true)};
+  u.onend=function(){setTalking(false);if(cb)cb()};
+  u.onerror=function(){setTalking(false);if(cb)cb()};
+  speechSynthesis.speak(u);
+}
+function stopSpeak(){if(window.speechSynthesis)speechSynthesis.cancel();setTalking(false)}
+
+/* ---------- engine ---------- */
+function systemPrompt(){
+  var c=CHARS[S.char];
+  return c.persona+' '+LVL[S.level]+'\n'+
+  'ALWAYS answer with ONE JSON object and nothing else (no markdown), in this exact shape:\n'+
+  '{"reply":"<your English reply: 1-2 short sentences, reacts to what he said, and ALWAYS ends with one short question>",'+
+  '"ar":"<Arabic translation of YOUR reply, Egyptian colloquial>",'+
+  '"corrections":[{"wrong":"<his exact wrong words>","right":"<corrected version>","why_ar":"<very short reason in Egyptian Arabic>"}],'+
+  '"pron":["<1-3 English words from HIS sentence that are hard for Arabic speakers: th, p, v, silent letters, stress>"]}\n'+
+  'Rules: never repeat his sentence back as your reply. Only real grammar or vocabulary mistakes go in corrections (max 3, [] if none). pron only from his own words ([] if none). Keep Arabic short and natural.';
+}
+function histMsgs(userText){
+  var msgs=[{role:'system',content:systemPrompt()}];
+  S.hist.slice(-8).forEach(function(m){msgs.push(m)});
+  msgs.push({role:'user',content:userText});
+  return msgs;
+}
+function withTimeout(p,ms){
+  return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error('timeout'))},ms);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})});
+}
+function askPuter(msgs){
+  if(typeof puter==='undefined'||!puter.ai||!puter.ai.chat) return Promise.reject(new Error('no puter'));
+  return withTimeout(puter.ai.chat(msgs.map(function(m){return {role:m.role,content:m.content}})),45000)
+    .then(function(r){
+      if(typeof r==='string') return r;
+      if(r&&r.message&&r.message.content) return r.message.content;
+      if(r&&r.text) return r.text;
+      if(r&&r.choices&&r.choices[0]) return r.choices[0].message.content;
+      return String(r);
+    });
+}
+var pollWait=0;
+function askPoll(msgs){
+  return fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'openai',private:true,messages:msgs})})
+   .then(function(r){
+     return r.json().then(function(j){
+       if(j&&j.choices&&j.choices[0]) return j.choices[0].message.content;
+       if(j&&j.error&&j.error.code==='FREE_LIMIT'){
+         var m=/after (\d+)s/.exec(j.error.message||'');
+         pollWait=m?parseInt(m[1],10):45;
+         throw new Error('limit');
+       }
+       throw new Error('bad response');
+     });
+   });
+}
+function askEngine(msgs){
+  if(usePuter) return askPuter(msgs).then(function(t){S.engine='puter';return t})
+    .catch(function(){ usePuter=false; return askPoll(msgs).then(function(t){S.engine='poll';return t}) });
+  return askPoll(msgs).then(function(t){S.engine='poll';return t});
+}
+function parseOut(txt){
+  var t=String(txt||'').trim().replace(/^```(json)?/i,'').replace(/```$/,'').trim();
+  var a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}
+  return {reply:t.replace(/^\{|\}$/g,'').slice(0,400)||'Sorry, say that again?',ar:'',corrections:[],pron:[]};
+}
+
+/* ---------- chat ui ---------- */
+function addBubble(who,en,ar){
+  var d=document.createElement('div');
+  d.className='msg '+(who==='me'?'me':'bot');
+  d.innerHTML='<div class="en">'+esc(en)+'</div>'+(ar?'<div class="ar">'+esc(ar)+'</div>':'');
+  $('chat').appendChild(d); scrollChat(); return d;
+}
+function scrollChat(){var c=$('chat');c.scrollTop=c.scrollHeight}
+function addTyping(){
+  var d=document.createElement('div');
+  d.className='msg bot'; d.id='typing';
+  d.innerHTML='<span style="letter-spacing:3px;color:#7f88ad">•••</span>';
+  $('chat').appendChild(d); scrollChat();
+}
+function delTyping(){var t=$('typing');if(t)t.remove()}
+
+function addFixCard(res){
+  var corr=(res.corrections||[]).filter(function(c){return c&&c.right});
+  var pron=(res.pron||[]).map(function(p){return typeof p==='string'?p:(p&&(p.english||p.word))}).filter(Boolean);
+  if(!corr.length&&!pron.length){
+    var ok=document.createElement('div');
+    ok.className='fix'; ok.style.borderColor='#1f5c46';
+    ok.innerHTML='<div class="hd" style="color:#2ee6a8">✓ مفيش أخطاء في الجملة دي</div>';
+    $('chat').appendChild(ok); scrollChat(); return;
+  }
+  var d=document.createElement('div'); d.className='fix';
+  var h='<div class="hd">✎ تصحيح</div>';
+  corr.slice(0,3).forEach(function(c){
+    h+='<div class="it"><span class="wr">'+esc(c.wrong||'')+'</span><span style="color:#7f88ad">→</span><span class="ri">'+esc(c.right||'')+'</span>'+
+       (c.why_ar?'<div class="why">'+esc(c.why_ar)+'</div>':'')+'</div>';
+  });
+  if(pron.length) h+='<div class="pron">صعّب النطق: '+pron.slice(0,3).map(function(w){return '<b>'+esc(w)+'</b>'}).join(' · ')+'</div>';
+  if(corr.length) h+='<button class="drill">🎤 اتدرّب على الجملة الصح</button>';
+  d.innerHTML=h;
+  var btn=d.querySelector('.drill');
+  if(btn){
+    var sentence=corr.map(function(c){return c.right}).join(' ');
+    btn.onclick=function(){ startDrill(sentence,btn) };
+  }
+  $('chat').appendChild(d); scrollChat();
+}
+
+/* ---------- drill scoring (word level) ---------- */
+var NUM={0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',8:'eight',9:'nine',10:'ten'};
+function toks(t){return String(t||'').toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean)
+  .map(function(w){return /^\d+$/.test(w)&&NUM[w]?NUM[w]:w.replace(/'/g,'')})}
+function lev(a,b){if(a===b)return 0;var m=a.length,n=b.length;if(!m)return n;if(!n)return m;var p=[],c=[],i,j;
+ for(j=0;j<=n;j++)p[j]=j;
+ for(i=1;i<=m;i++){c[0]=i;for(j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));for(j=0;j<=n;j++)p[j]=c[j]}
+ return p[n]}
+function sim(a,b){if(a===b)return 1;var m=Math.max(a.length,b.length);if(!m)return 1;return 1-lev(a,b)/m}
+function scoreDrill(target,said){
+  var T=toks(target),H=toks(said),n=T.length,m=H.length,i,j;
+  if(!n||!m) return {score:0,ok:0,n:n};
+  var dp=[],op=[];
+  for(i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));op.push(new Array(m+1).fill(''))}
+  for(i=0;i<=n;i++){dp[i][0]=i;op[i][0]='d'}
+  for(j=0;j<=m;j++){dp[0][j]=j;op[0][j]='i'}
+  for(i=1;i<=n;i++)for(j=1;j<=m;j++){
+    var s=sim(T[i-1],H[j-1]),sub=dp[i-1][j-1]+(s>=0.5?1-s:1.6),del=dp[i-1][j]+1,ins=dp[i][j-1]+1;
+    var best=sub,o='s'; if(del<best){best=del;o='d'} if(ins<best){best=ins;o='i'}
+    dp[i][j]=best;op[i][j]=o;
+  }
+  var pts=0,ok=0,x=n,y=m;
+  while(x>0||y>0){var o=(x>0&&y>0)?op[x][y]:(x>0?'d':'i');
+    if(o==='s'){var sm=sim(T[x-1],H[y-1]);pts+=sm>=0.95?1:(sm>=0.7?0.6:0.1);if(sm>=0.7)ok++;x--;y--}
+    else if(o==='d'){x--}else{y--}}
+  return {score:Math.max(0,Math.round(pts/n*100)),ok:ok,n:n};
+}
+
+/* ---------- speech in ---------- */
+function sttOk(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function listen(onFinal,onPartial){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('المتصفح دا مش بيدعم التعرف على الكلام — استخدم Chrome أو Safari، أو اكتب في الخانة');return false}
+  try{REC=new SR()}catch(e){return false}
+  alts=[]; var err=false;
+  REC.lang='en-US'; REC.continuous=false; REC.interimResults=true; REC.maxAlternatives=5;
+  REC.onresult=function(e){
+    var interim='';
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      var r=e.results[i];
+      if(r.isFinal){for(var k=0;k<r.length;k++){if(r[k]&&r[k].transcript)alts.push(r[k].transcript)}}
+      else interim+=r[0].transcript+' ';
+    }
+    if(interim&&onPartial)onPartial(interim.trim());
+  };
+  REC.onerror=function(e){
+    err=true;
+    var m={'not-allowed':'لازم تسمح بالمايك','no-speech':'مسألتش — جرّب تاني','network':'التعرف على الكلام محتاج نت','audio-capture':'مفيش مايك'}[e.error]||('مشكلة: '+e.error);
+    $('live').textContent=m; if(onPartial)onPartial('');
+  };
+  REC.onend=function(){
+    if(alts.length&&onFinal) onFinal(alts.slice());
+    else if(!err&&onFinal) onFinal([]);
+    listening=false; micUI(false);
+  };
+  try{REC.start()}catch(e){return false}
+  listening=true; micUI(true); $('live').textContent='…';
+  clearTimeout(recTimer); recTimer=setTimeout(function(){try{REC.stop()}catch(e){}},15000);
+  return true;
+}
+function micUI(on){
+  var b=$('btn-mic'); if(!b)return;
+  b.classList.toggle('rec',!!on);
+  $('hint').textContent=on?'بسمعك… اتكلم':'اضغط المايك واتكلم إنجليزي';
+  if(on) status('بتسمعك…'); else if(!busy) status('جاهز');
+}
+
+/* ---------- flow ---------- */
+var GREET={
+ leila:{en:"Hey Mohamed! I'm Leila. I'm really glad we get to talk. So tell me — how was your day today?",ar:"أهلاً محمد! أنا ليلى. مبسوطة إننا هنتكلم. قولي، يومك كان إيه النهاردة؟"},
+ zaid:{en:"Well met, Mohamed. I'm Zaid. I travel between worlds, and I love hearing about yours. Tell me, what is one thing you want to do this year?",ar:"أهلاً بيك يا محمد. أنا زيد. بسافر بين عوالم، وبحب أسمع عن عالمك. قولي، إيه الحاجة اللي نفسك تعملها السنة دي؟"}
+};
+function buildMsgs(){
+  var msgs=[{role:'system',content:systemPrompt()}];
+  S.hist.slice(-8).forEach(function(m){msgs.push({role:m.role,content:m.content})});
+  return msgs;
+}
+function startChat(){
+  var c=CHARS[S.char];
+  $('v-pick').classList.add('hidden');
+  $('v-stage').classList.remove('hidden');
+  $('v-bar').style.display='block';
+  $('chname').textContent=c.name;
+  $('ch-leila').classList.toggle('hidden',S.char!=='leila');
+  $('ch-zaid').classList.toggle('hidden',S.char!=='zaid');
+  $('chat').innerHTML=''; S.hist=[]; busy=false;
+  S.voice=pickVoice(c.voice);
+  var g=GREET[S.char];
+  addBubble('bot',g.en,g.ar);
+  S.hist.push({role:'assistant',content:g.en});
+  status('بتتكلم…');
+  setTimeout(function(){ speak(g.en,null,function(){ status('جاهز') }) },350);
+  $('live').textContent='';
+}
+function sendUser(text){
+  text=String(text||'').trim(); if(!text||busy) return;
+  stopSpeak(); delTyping();
+  addBubble('me',text,'');
+  S.hist.push({role:'user',content:text});
+  $('txt').value=''; $('live').textContent='';
+  busy=true; $('btn-mic').classList.add('busy'); status('بتفكر…'); addTyping();
+  var started=Date.now();
+  askEngine(buildMsgs()).then(function(raw){
+    var res=parseOut(raw);
+    if(!res.reply) res.reply='Sorry, could you say that again?';
+    delTyping();
+    S.hist.push({role:'assistant',content:res.reply});
+    addBubble('bot',res.reply,res.ar);
+    addFixCard(res);
+    busy=false; $('btn-mic').classList.remove('busy');
+    status('بتتكلم…');
+    speak(res.reply,null,function(){ status('جاهز') });
+  }).catch(function(err){
+    delTyping(); busy=false; $('btn-mic').classList.remove('busy');
+    var secs=err&&err.message==='limit'?Math.max(5,(pollWait||45)):0;
+    status('جاهز');
+    var d=document.createElement('div');
+    d.className='msg bot';
+    d.innerHTML='<div class="en">Sorry — I need you to sign in first, then we can keep talking.</div>'+
+      '<div class="ar">معلش، لازم تسجّل دخول مجاني مرة واحدة (من غير كارت) عشان المحادثة تشتغل.</div>'+
+      '<button class="drill" id="btn-retry" style="margin-top:8px">🔓 سجّل دخول مجاني</button>';
+    $('chat').appendChild(d); scrollChat();
+    var rb=$('btn-retry'); if(rb) rb.onclick=function(){
+      if(typeof puter!=='undefined'&&puter.auth){
+        puter.auth.signIn().then(function(){ usePuter=true; d.remove(); var last=S.hist.pop(); sendUser(last&&last.content||'hello'); })
+          .catch(function(){ toast('تسجيل الدخول اتلغى'); });
+      } else { d.remove(); var last=S.hist.pop(); sendUser(last&&last.content||'hello'); }
+    };
+  });
+}
+function startDrill(sentence,btn){
+  btn.disabled=true; btn.textContent='بسمعك… اسمع الجملة الأول';
+  stopSpeak();
+  speak(sentence,0.8,function(){
+    if(!sttOk()){ btn.disabled=false; btn.textContent='🎤 اتدرّب على الجملة الصح'; toast('التعرف على الكلام مش متاح هنا — اكتب في الخانة'); return; }
+    btn.textContent='بسمعك… قول الجملة';
+    listen(function(alts){
+      btn.disabled=false;
+      if(!alts.length){ btn.textContent='🎤 جرّب تاني'; return; }
+      var best=alts.slice().sort(function(a,b){return toks(b).length-toks(a).length})[0];
+      var r=scoreDrill(sentence,best);
+      var col=r.score>=85?'#2ee6a8':r.score>=60?'#ffc857':'#ff6b81';
+      btn.innerHTML='<span style="color:'+col+'">🎯 '+r.score+'%</span> — '+r.ok+'/'+r.n+' كلمة صح · قولها تاني';
+      btn.onclick=function(){ startDrill(sentence,btn) };
+      if(r.score>=85){ speak('Perfect!',0.95) }
+      else { speak(sentence,0.7) }
+    },function(p){ btn.textContent='… '+p });
+  });
+}
+
+/* ---------- init ---------- */
+function init(){
+  if(window.speechSynthesis){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; setTimeout(loadVoices,500); }
+  document.querySelectorAll('.ccard').forEach(function(el){
+    el.onclick=function(){
+      document.querySelectorAll('.ccard').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on'); S.char=el.getAttribute('data-ch');
+    };
+  });
+  document.querySelectorAll('.lvl').forEach(function(el){
+    el.onclick=function(){
+      document.querySelectorAll('.lvl').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on'); S.level=el.getAttribute('data-lv');
+    };
+  });
+  $('btn-start').onclick=startChat;
+  $('btn-mic').onclick=function(){
+    if(busy) return;
+    if(listening){ try{REC.stop()}catch(e){} return; }
+    stopSpeak();
+    listen(function(alts){
+      if(!alts.length){ $('live').textContent=''; return; }
+      var best=alts.slice().sort(function(a,b){return toks(b).length-toks(a).length})[0];
+      $('live').textContent=best;
+      sendUser(best);
+    },function(p){ $('live').textContent='… '+p });
+  };
+  $('btn-send').onclick=function(){ sendUser($('txt').value) };
+  $('txt').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); sendUser(this.value) } });
+  $('btn-restart').onclick=function(){
+    stopSpeak(); if(listening){try{REC.stop()}catch(e){}} 
+    $('v-stage').classList.add('hidden'); $('v-bar').style.display='none';
+    $('v-pick').classList.remove('hidden'); $('chat').innerHTML='';
+  };
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){ stopSpeak() } });
+  /* engine hint */
+  setTimeout(function(){
+    if(typeof puter==='undefined'||!puter.ai) return;
+    try{
+      puter.auth.isSignedIn().then(function(v){
+        usePuter=!!v; if(v) $('btn-accel').classList.add('hidden');
+        else $('btn-accel').classList.remove('hidden');
+      }).catch(function(){ $('btn-accel').classList.remove('hidden'); });
+    }catch(e){}
+  },1500);
+  var acc=$('btn-accel');
+  if(acc) acc.onclick=function(){
+    if(typeof puter==='undefined'||!puter.auth){ toast('مش متاح دلوقتي'); return; }
+    acc.textContent='…';
+    puter.auth.signIn().then(function(){
+      usePuter=true; acc.classList.add('hidden'); toast('تمام! المحادثة بقت أسرع');
+    }).catch(function(){ acc.textContent='⚡ سرّع'; toast('تسجيل الدخول اتلغى — هنكمل بالمحرك المجاني'); });
+  };
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+
+
+</script>
+</body>
+</html>
