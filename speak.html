@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>اتكلم English — تدريب النطق</title>
+<meta name="description" content="تدريب نطق الإنجليزية: جملة جملة، مع المعنى العربي، وتصحيح كلمة كلمة بصوتك">
+<meta name="theme-color" content="#ffb98a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf7ef; --bg2:#fffdf8; --card:#ffffff; --ink:#2f2a24; --ink2:#5d5548; --muted:#938875;
+  --line:#efe4d2; --accent:#ff7a59; --accent-d:#f0603a; --teal:#18a89b; --teal-d:#12867c;
+  --gold:#f5b942; --red:#e0403f; --green:#22a05c; --amber:#e79a24;
+  --r:22px; --sh:0 6px 22px rgba(90,70,40,.08); --sh2:0 2px 8px rgba(90,70,40,.06);
+  --sans:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --disp:'Fredoka','Cairo',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--ink);
+  background-image:radial-gradient(#f0e2c9 1.1px,transparent 1.1px);background-size:24px 24px;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+h1,h2,h3,.disp{font-family:var(--disp);letter-spacing:.2px}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#ffd98a,#ffb98a 60%,#ffa98a);border-bottom:3px solid #f7a06f;padding:10px 0 12px}
+.top .wrap{display:flex;align-items:center;gap:10px}
+.mark{width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center;box-shadow:var(--sh2);flex:none}
+.mark svg{width:30px;height:30px}
+.brandname{font-family:var(--disp);font-weight:700;font-size:1.06rem;color:#5a3210;line-height:1.15}
+.brandsub{font-size:.72rem;color:#8a5a2a;font-weight:600}
+.top .grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.85);border-radius:999px;padding:6px 11px;font-size:.78rem;font-weight:700;color:#7a4413;box-shadow:var(--sh2)}
+.pill .n{font-family:var(--disp);font-size:.95rem}
+.iconbtn{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.8);display:grid;place-items:center;font-size:1.05rem;box-shadow:var(--sh2)}
+
+/* cards */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;border:1px solid var(--line)}
+.sec-title{font-size:.95rem;font-weight:800;color:var(--ink2);margin:18px 4px 9px;display:flex;align-items:center;gap:7px}
+.sec-title .hint{font-weight:600;color:var(--muted);font-size:.75rem}
+
+/* hero */
+.hero{margin-top:14px;background:linear-gradient(150deg,#fff3e0,#ffe8dd);border:1px solid #ffdcc9}
+.hero-row{display:flex;align-items:center;gap:14px}
+.ring{width:84px;height:84px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:.8rem;color:var(--accent-d);direction:ltr;unicode-bidi:isolate}
+.hero h2{font-size:1.12rem;color:#7a3418;margin-bottom:3px}
+.hero p{font-size:.8rem;color:#96603f;line-height:1.5;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#fff;font-weight:800;font-size:1rem;padding:14px 18px;border-radius:16px;box-shadow:0 4px 0 var(--accent-d);width:100%;transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--accent-d)}
+.btn.teal{background:var(--teal);box-shadow:0 4px 0 var(--teal-d)}
+.btn.ghost{background:#fff;color:var(--ink2);box-shadow:0 3px 0 var(--line);border:1px solid var(--line);font-size:.9rem;padding:12px}
+.btn.sm{padding:10px 14px;font-size:.85rem;border-radius:13px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.btn:disabled{opacity:.5;pointer-events:none}
+
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:#fff;border:1.5px solid var(--line);color:var(--ink2);padding:8px 14px;border-radius:999px;font-size:.84rem;font-weight:700;white-space:nowrap;box-shadow:var(--sh2)}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip .b{font-weight:600;color:var(--muted);font-size:.75rem}
+.chip.on .b{color:rgba(255,255,255,.8)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 8px;text-align:center;box-shadow:var(--sh2)}
+.stat .k{font-family:var(--disp);direction:ltr;unicode-bidi:isolate;font-size:1.25rem;font-weight:700;color:var(--accent-d)}
+.stat .l{font-size:.68rem;color:var(--muted);font-weight:700;margin-top:1px}
+
+/* practice */
+.ptop{display:flex;align-items:center;gap:10px;margin:12px 0 10px}
+.pbar{flex:1;height:9px;background:#efe4d2;border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#4fd1c5);border-radius:99px;transition:width .3s}
+.pnum{font-family:var(--disp);direction:ltr;unicode-bidi:isolate;font-size:.8rem;font-weight:700;color:var(--muted);min-width:38px;text-align:center}
+.stage{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:20px 16px;text-align:center;position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#fffdf7,#fff6ec);z-index:0}
+.stage>*{position:relative;z-index:1}
+.en{direction:ltr;font-family:var(--disp);font-size:1.62rem;line-height:1.35;color:#22201d;font-weight:600;letter-spacing:.2px;word-spacing:2px}
+.en .w{display:inline-block;padding:1px 3px;border-radius:7px;transition:background .15s}
+.en .w:hover{background:#fff0dd}
+.ar{font-size:1rem;color:var(--ink2);font-weight:700;margin-top:10px;line-height:1.6}
+.tipbox{margin-top:12px;background:#fff6e5;border:1px dashed #f0cf9a;border-radius:13px;padding:9px 11px;font-size:.78rem;color:#8a5b1f;font-weight:600;text-align:right;line-height:1.6}
+.tipbox b{color:#b06a10;direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:var(--disp)}
+.audio-row{display:flex;gap:8px;margin-top:14px;justify-content:center;flex-wrap:wrap}
+.aud{display:inline-flex;align-items:center;gap:6px;background:#f4faf9;border:1.5px solid #cfeee9;color:var(--teal-d);font-weight:800;font-size:.85rem;padding:9px 15px;border-radius:13px}
+.aud:active{background:#e6f6f4}
+
+/* record */
+.rec-zone{margin-top:16px;text-align:center}
+.rec-btn{width:104px;height:104px;border-radius:50%;background:linear-gradient(160deg,#ff8f6f,#f0603a);color:#fff;font-size:2rem;display:grid;place-items:center;margin:0 auto;box-shadow:0 8px 0 #d64c28,0 12px 26px rgba(240,96,58,.35);transition:transform .1s}
+.rec-btn:active{transform:translateY(3px);box-shadow:0 5px 0 #d64c28}
+.rec-btn.rec{background:linear-gradient(160deg,#ff6b6b,#d92f2f);box-shadow:0 8px 0 #a81f1f,0 0 0 12px rgba(217,47,47,.14);animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 8px 0 #a81f1f,0 0 0 8px rgba(217,47,47,.14)}50%{box-shadow:0 8px 0 #a81f1f,0 0 0 22px rgba(217,47,47,.05)}}
+.rec-label{margin-top:9px;font-size:.85rem;font-weight:800;color:var(--ink2)}
+.live{margin-top:10px;min-height:22px;font-size:.88rem;color:var(--teal-d);font-weight:700;direction:ltr;text-align:center;font-family:var(--disp)}
+
+/* result */
+.score-wrap{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.big-ring{width:92px;height:92px;flex:none;position:relative}
+.big-ring svg{transform:rotate(-90deg)}
+.big-ring .val{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--disp);font-size:1.42rem;font-weight:700;direction:ltr;unicode-bidi:isolate}
+.verdict{font-family:var(--disp);font-size:1.1rem;font-weight:700;margin-bottom:3px}
+.verdict-sub{font-size:.8rem;color:var(--muted);font-weight:700;line-height:1.5}
+.words{display:flex;flex-wrap:wrap;gap:6px;direction:ltr;justify-content:flex-start;margin:12px 0 4px}
+.wchip{font-family:var(--disp);font-size:.9rem;font-weight:600;padding:5px 9px;border-radius:10px;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:4px}
+.wchip.ok{background:#e9f8ef;border-color:#bfe8cf;color:#157a44}
+.wchip.near{background:#fff5e3;border-color:#f3d9a4;color:#9a6a12}
+.wchip.wrong{background:#fdeaea;border-color:#f4c4c4;color:#b62b2b}
+.wchip.missed{background:#f2f0ec;border-color:#e0dad0;color:#8a8073;text-decoration:line-through;text-decoration-thickness:1px}
+.tips{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.tip{background:#fdf7ee;border-right:4px solid var(--gold);border-radius:10px;padding:8px 11px;font-size:.79rem;line-height:1.6;color:#6b5334;font-weight:600}
+.tip b{font-family:var(--disp);direction:ltr;display:inline-block;color:#3c2f1d}
+.actions{display:flex;gap:8px;margin-top:14px}
+.actions .btn{flex:1}
+
+/* summary */
+.sum-big{font-family:var(--disp);direction:ltr;unicode-bidi:isolate;font-size:3rem;font-weight:700;color:var(--accent-d);text-align:center;line-height:1}
+.sum-lbl{text-align:center;font-size:.85rem;color:var(--muted);font-weight:700;margin-top:2px}
+.weaklist{display:flex;flex-wrap:wrap;gap:7px;direction:ltr;justify-content:center;margin-top:12px}
+.wtag{font-family:var(--disp);background:#fff0e8;border:1.5px solid #ffd4c2;color:#b4512c;padding:5px 10px;border-radius:999px;font-size:.82rem;font-weight:600}
+
+/* settings sheet */
+.sheet{position:fixed;inset:0;background:rgba(40,30,20,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:0}
+.sheet-in{background:#fff;width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto}
+.sheet h3{font-size:1rem;margin-bottom:12px;color:var(--ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.86rem;font-weight:700;color:var(--ink2)}
+.row:last-child{border-bottom:none}
+select{font-family:inherit;font-size:.82rem;font-weight:700;color:var(--ink);background:#f7f2e9;border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:58%}
+.switch{width:48px;height:27px;border-radius:99px;background:#e2d8c7;position:relative;transition:background .15s;flex:none}
+.switch i{position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:right .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--teal)}
+.switch.on i{right:24px}
+.note{font-size:.74rem;color:var(--muted);line-height:1.6;margin-top:10px;font-weight:600}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#332c22;color:#fff;padding:10px 16px;border-radius:12px;font-size:.82rem;font-weight:700;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.foot{text-align:center;font-size:.7rem;color:var(--muted);font-weight:600;margin:22px 0 6px;line-height:1.7}
+.foot a{color:var(--teal-d)}
+
+.iso{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.rec-btn svg{width:40px;height:40px}
+.aud svg{width:17px;height:17px;vertical-align:-2px}
+
+.secgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.secgrid .chip{white-space:normal;text-align:center;justify-content:center;font-size:.8rem;padding:10px 8px;line-height:1.4}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="mark">
+      <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="22" fill="#ffefdc"/><path d="M15 30c0-6 3.6-11 9-11s9 5 9 11" stroke="#ff7a59" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="15" r="4.2" fill="#ff7a59"/><path d="M12 34h24" stroke="#18a89b" stroke-width="3.4" stroke-linecap="round"/></svg>
+    </div>
+    <div>
+      <div class="brandname">اتكلم English — النطق</div>
+      <div class="brandsub">جملة جملة · معنى عربي · تصحيح كلمة كلمة</div>
+    </div>
+    <div class="grow"></div>
+    <div class="pill" id="streak-pill" title="أيام متتابعة">🔥 <span class="n" id="streak-n">0</span></div>
+    <button class="iconbtn" id="btn-settings" aria-label="إعدادات">⚙️</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== HOME ===== -->
+  <section id="view-home">
+    <div class="card hero">
+      <div class="hero-row">
+        <div class="ring" id="goal-ring">
+          <svg width="84" height="84"><circle cx="42" cy="42" r="35" stroke="#ffd9c4" stroke-width="9" fill="none"/><circle id="goal-arc" cx="42" cy="42" r="35" stroke="#ff7a59" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220"/></svg>
+          <div class="val" id="goal-val">0</div>
+        </div>
+        <div style="flex:1">
+          <h2>تدريب النطق</h2>
+          <p id="hero-line">اسمع الجملة، قولها بصوتك، والتطبيق يقولك كل كلمة صح ولا محتاجة تدريب.</p>
+          <p id="goal-line" style="margin-top:6px;font-size:.74rem;color:#a9704a;font-weight:800">هدف النهاردة: 0 من 10</p>
+        </div>
+      </div>
+      <button class="btn" id="btn-start" style="margin-top:14px">🎯 ابدأ التدريب — ١٠ جمل</button>
+    </div>
+
+    <div class="sec-title">المستوى <span class="hint">اختار اللي يناسبك</span></div>
+    <div class="chips" id="chips-level"></div>
+
+    <div class="sec-title">القسم <span class="hint">جمل حياتك وشغلك</span></div>
+    <div class="chips" id="chips-sec"></div>
+    <button class="btn ghost" id="btn-all-secs" style="margin-top:-2px;margin-bottom:4px">☰ كل الأقسام (47 قسم)</button>
+
+    <div class="sec-title">تقدّمك</div>
+    <div class="stats">
+      <div class="stat"><div class="k" id="st-mastered">0</div><div class="l">جملة اتقنتها</div></div>
+      <div class="stat"><div class="k" id="st-avg">—</div><div class="l">متوسط الدقة</div></div>
+      <div class="stat"><div class="k" id="st-tries">0</div><div class="l">محاولة نطق</div></div>
+    </div>
+
+    <div class="sec-title">كلمات محتاجة شغل <span class="hint">اضغط تسمعها</span></div>
+    <div class="card" id="weak-box">
+      <div class="weaklist" id="weak-list"><span style="font-size:.8rem;color:#938875;font-weight:600">لسه مفيش كلمات ضعيفة. ابدأ التدريب.</span></div>
+    </div>
+
+    <div class="foot">
+      الصوت بيشتغل من متصفحك بدون إنترنت. تصحيح النطق محتاج نت لأنه بيستخدم خدمة التعرف على الكلام.<br>
+      نسخة <span id="ver">1.0</span> · <a href="./">التطبيق القديم</a>
+    </div>
+  </section>
+
+  <!-- ===== PRACTICE ===== -->
+  <section id="view-practice" class="hidden">
+    <div class="ptop">
+      <button class="iconbtn" id="btn-quit" aria-label="رجوع">✕</button>
+      <div class="pbar"><i id="pbar" style="width:0%"></i></div>
+      <div class="pnum" id="pnum">١/١٠</div>
+    </div>
+
+    <div class="stage">
+      <div class="en" id="en"></div>
+      <div class="ar" id="ar"></div>
+      <div class="audio-row">
+        <button class="aud" id="btn-play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg> اسمع</button>
+        <button class="aud" id="btn-slow">🐢 بطيء</button>
+        <button class="aud" id="btn-hide-ar">🫣 اخفي المعنى</button>
+      </div>
+      <div class="tipbox hidden" id="pre-tip"></div>
+    </div>
+
+    <div class="rec-zone" id="rec-zone">
+      <button class="rec-btn" id="btn-rec" aria-label="سجّل"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></svg></button>
+      <div class="rec-label" id="rec-label">اضغط واتكلم</div>
+      <div class="live" id="live"></div>
+    </div>
+
+    <div class="card hidden" id="result" style="margin-top:14px">
+      <div class="score-wrap">
+        <div class="big-ring">
+          <svg width="92" height="92"><circle cx="46" cy="46" r="39" stroke="#eee5d6" stroke-width="10" fill="none"/><circle id="score-arc" cx="46" cy="46" r="39" stroke="#22a05c" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="245" stroke-dashoffset="245"/></svg>
+          <div class="val" id="score-val">0%</div>
+        </div>
+        <div style="flex:1">
+          <div class="verdict" id="verdict">—</div>
+          <div class="verdict-sub" id="verdict-sub"></div>
+        </div>
+      </div>
+      <div class="words" id="words"></div>
+      <div class="tips" id="tips"></div>
+      <div class="actions">
+        <button class="btn ghost" id="btn-again">🔁 جرّب تاني</button>
+        <button class="btn teal" id="btn-next">التالي ›</button>
+      </div>
+      <button class="btn ghost" id="btn-hear-me" style="margin-top:8px">👂 سمعني تسجيلي</button>
+    </div>
+  </section>
+
+  <!-- ===== SUMMARY ===== -->
+  <section id="view-summary" class="hidden">
+    <div class="card" style="margin-top:16px;text-align:center">
+      <div class="sum-big" id="sum-score">—</div>
+      <div class="sum-lbl" id="sum-lbl">متوسط الجلسة</div>
+      <div class="weaklist" id="sum-words"></div>
+      <div class="tips" id="sum-tips" style="margin-top:16px;text-align:right"></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn ghost" id="btn-home">🏠 الرئيسية</button>
+      <button class="btn" id="btn-again-session">🔁 جلسة جديدة</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- all sections -->
+<div class="sheet hidden" id="sheet-secs">
+  <div class="sheet-in">
+    <h3>كل الأقسام</h3>
+    <div class="secgrid" id="secgrid"></div>
+    <button class="btn ghost" id="btn-close-secs" style="margin-top:14px">تمام</button>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="sheet hidden" id="sheet">
+  <div class="sheet-in">
+    <h3>الإعدادات</h3>
+    <div class="row"><span>الصوت</span><select id="sel-voice"></select></div>
+    <div class="row"><span>سرعة الصوت</span><select id="sel-rate">
+      <option value="0.95">عادي</option><option value="0.85">أهدى</option><option value="1.1">أسرع</option>
+    </select></div>
+    <div class="row"><span>المعنى العربي ظاهر</span><button class="switch on" id="sw-ar"><i></i></button></div>
+    <div class="row"><span>عدد الجمل في الجلسة</span><select id="sel-count">
+      <option value="5">٥</option><option value="10" selected>١٠</option><option value="15">١٥</option><option value="20">٢٠</option>
+    </select></div>
+    <div class="row"><span>صعّد الجمل الصعبة الأول</span><button class="switch on" id="sw-adaptive"><i></i></button></div>
+    <div class="row"><span>وضع التسجيل الذاتي (من غير تصحيح تلقائي)</span><button class="switch" id="sw-self"><i></i></button></div>
+    <p class="note">تصحيح النطق بيشتغل بخدمة التعرف على الكلام في المتصفح (Chrome على أندرويد أو Safari على آيفون). لو المتصفح مش بيدعمها، التطبيق بيشتغل بوضع التسجيل والاستماع لنفسك.</p>
+    <button class="btn ghost" id="btn-close-sheet" style="margin-top:14px">تمام</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js?v=15"></script>
+<script src="sentences-extra.js?v=15"></script>
+<script>
+/* ===== اتكلم English — تدريب النطق (نسخة احترافية) ===== */
+(function(){
+'use strict';
+
+/* ---------- data ---------- */
+var FALLBACK=[
+ {id:'f1',en:'I have a meeting at nine.',ar:'عندي اجتماع الساعة تسعة.',sec:'everyday',lvl:'beginner'},
+ {id:'f2',en:'Can you help me with this report?',ar:'تقدر تساعدني في التقرير دا؟',sec:'everyday',lvl:'beginner'},
+ {id:'f3',en:'The weather is really nice today.',ar:'الجو حلو جداً النهاردة.',sec:'everyday',lvl:'beginner'},
+ {id:'f4',en:'I would like to book a table for two.',ar:'عايز أحجز ترابيزة لاتنين.',sec:'everyday',lvl:'beginner'},
+ {id:'f5',en:'She works in the accounting department.',ar:'هي بتشتغل في قسم المحاسبة.',sec:'everyday',lvl:'intermediate'},
+ {id:'f6',en:'We need to finish this before Thursday.',ar:'لازم نخلص ده قبل الخميس.',sec:'everyday',lvl:'intermediate'},
+ {id:'f7',en:'I think the price is a bit too high.',ar:'أنا شايف إن السعر عالي شوية.',sec:'everyday',lvl:'intermediate'},
+ {id:'f8',en:'Thank you for taking the time to meet me.',ar:'شكراً إنك خدت من وقتك وقابلتني.',sec:'interviews'},
+ {id:'f9',en:'Could you explain that again, please?',ar:'ممكن تشرحلي تاني لو سمحت؟',sec:'everyday',lvl:'advanced'},
+ {id:'f10',en:'Our team achieved all the targets this quarter.',ar:'فريقنا حقق كل الأهداف الربع ده.',sec:'workplace'}
+];
+var ALL=(typeof SENTENCES!=='undefined'&&SENTENCES.length)?SENTENCES:FALLBACK;
+var SECS=(typeof SECTIONS!=='undefined'&&SECTIONS.length)?SECTIONS:[{id:'everyday',title:'الأساسيات اليومية',icon:'🏠'}];
+
+var LEVELS=[{id:'all',t:'كل المستويات'},{id:'kids',t:'أطفال'},{id:'beginner',t:'مبتدئ'},{id:'intermediate',t:'متوسط'},{id:'advanced',t:'متقدم'}];
+
+/* ---------- helpers ---------- */
+var $=function(id){return document.getElementById(id)};
+function arNum(n){return String(n)}
+function esc(s){return (s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},2200)}
+
+/* ---------- storage ---------- */
+var KEY='speakpro.v1';
+var S=load();
+function load(){
+  var d={settings:{voice:'',rate:0.95,showAr:true,count:10,adaptive:true,sec:'everyday',level:'all'},
+         prog:{}, weak:{}, tries:0, mastered:0, streak:{last:'',n:0}, daily:{date:'',n:0}};
+  try{var raw=localStorage.getItem(KEY); if(raw){var p=JSON.parse(raw); Object.keys(d).forEach(function(k){ if(p[k]!==undefined) d[k]=p[k]; }); Object.keys(d.settings).forEach(function(k){ if(p.settings&&p.settings[k]!==undefined) d.settings[k]=p.settings[k]; });}}catch(e){}
+  return d;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function touchStreak(){
+  var t=today(); if(S.streak.last===t) return;
+  var y=new Date(); y.setDate(y.getDate()-1);
+  var ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
+  S.streak.n = (S.streak.last===ys)? (S.streak.n+1) : 1;
+  S.streak.last=t; save();
+}
+function dailyCount(){ if(S.daily.date!==today()){S.daily={date:today(),n:0};} return S.daily.n; }
+function bumpDaily(){ if(S.daily.date!==today()) S.daily={date:today(),n:0}; S.daily.n++; save(); }
+
+/* ---------- speech ---------- */
+var VOICES=[], chosen=null;
+function loadVoices(){
+  if(!window.speechSynthesis) return;
+  VOICES=speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang)});
+  if(!VOICES.length) VOICES=speechSynthesis.getVoices();
+  if(!chosen||VOICES.indexOf(chosen)<0) chosen=pickBest();
+  fillVoiceSelect();
+}
+function pickBest(){
+  if(!VOICES.length) return null;
+  var pref=S.settings.voice;
+  if(pref){for(var i=0;i<VOICES.length;i++) if(VOICES[i].name===pref) return VOICES[i];}
+  var score=function(v){
+    var s=0,n=(v.name||'')+' '+(v.voiceURI||'');
+    if(/en[-_]US/i.test(v.lang)) s+=6; if(/en[-_]GB/i.test(v.lang)) s+=4;
+    if(/Google/i.test(n)) s+=8; if(/Natural|Neural|Premium|Enhanced/i.test(n)) s+=7;
+    if(/Samantha|Aria|Jenny|Guy|Ryan|Daniel/i.test(n)) s+=4;
+    if(v.localService) s+=1;
+    return s;
+  };
+  return VOICES.slice().sort(function(a,b){return score(b)-score(a)})[0];
+}
+function fillVoiceSelect(){
+  var sel=$('sel-voice'); if(!sel) return;
+  sel.innerHTML=VOICES.map(function(v){return '<option value="'+esc(v.name)+'">'+esc(v.name+' · '+v.lang)+'</option>'}).join('');
+  if(chosen) sel.value=chosen.name;
+}
+var speaking=false;
+function speak(text,rate,cb){
+  if(!window.speechSynthesis){toast('الصوت مش متاح في المتصفح دا');return}
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text);
+  u.lang=(chosen&&chosen.lang)||'en-US';
+  if(chosen) u.voice=chosen;
+  u.rate=rate||S.settings.rate||0.95; u.pitch=1;
+  u.onend=function(){speaking=false; if(cb)cb()};
+  u.onerror=function(){speaking=false; if(cb)cb()};
+  speaking=true; speechSynthesis.speak(u);
+}
+function stopSpeak(){ if(window.speechSynthesis) speechSynthesis.cancel(); speaking=false; }
+
+/* ---------- pronunciation tips ---------- */
+var VOICED_TH={the:1,this:1,that:1,these:1,those:1,there:1,they:1,them:1,their:1,then:1,than:1,mother:1,father:1,brother:1,other:1,another:1,weather:1,together:1,either:1,neither:1,with:1,without:1,theyre:1};
+var SILENT={know:'الـ k ساكنة: /noʊ/',knew:'الـ k ساكنة',knee:'الـ k ساكنة',knife:'الـ k ساكنة',knock:'الـ k ساكنة',
+ hour:'الـ h ساكنة: /ˈaʊər/',honest:'الـ h ساكنة',honor:'الـ h ساكنة',heir:'الـ h ساكنة',
+ listen:'الـ t ساكنة: /ˈlɪsən/',often:'الـ t خفيفة أو ساكنة',castle:'الـ t ساكنة',
+ walk:'الـ l ساكنة: /wɔːk/',talk:'الـ l ساكنة',half:'الـ l ساكنة',calm:'الـ l ساكنة',salmon:'الـ l ساكنة',
+ island:'الـ s ساكنة: /ˈaɪlənd/',island_s:'',wednesday:'تنطق /ˈwenzdeɪ/ — d ساكنة',receipt:'الـ p ساكنة: /rɪˈsiːt/',
+ climb:'الـ b ساكنة',comb:'الـ b ساكنة',doubt:'الـ b ساكنة',debt:'الـ b ساكنة',thumb:'الـ b ساكنة',
+ sign:'الـ g ساكنة',design:'الـ g ساكنة',foreign:'الـ g ساكنة',answer:'الـ w ساكنة: /ˈænsər/',
+ business:'تنطق /ˈbɪznəs/ — الـ i خفيفة',chocolate:'تنطق /ˈtʃɒklət/ — ٣ مقاطع بس',
+ comfortable:'تنطق /ˈkʌmftəbl/ — مش كوم-فور-تابل',vegetable:'تنطق /ˈvedʒtəbl/ — ٣ مقاطع',
+ colleague:'تنطق /ˈkɒliːg/ — الـ ea = /iː/',schedule:'أمريكي /ˈskedʒuːl/ — مش "شيدول"',
+ receipt_s:'',queue:'تنطق /kjuː/ — زي حرف Q',juice:'الـ ui = /uː/',
+ recipe:'تنطق /ˈresəpi/ — مش ري-سايب',women:'تنطق /ˈwɪmɪn/ — مش وومان',
+ woman:'تنطق /ˈwʊmən/',focus:'الـ o = /ə/ خفيفة: /ˈfoʊkəs/',
+ breakfast:'تنطق /ˈbrekfəst/ — الـ ea = /e/',clothes:'تنطق /kloʊðz/ — ث مضمومة في الآخر',
+ clothes_s:'',month:'تنتهي بـ /θ/ — اللسان بين الأسنان',months:'آخرها /θs/ — صعب، خد وقتك',
+ three:'th = /θ/ — اللسان بين الأسنان، مش "تري"',think:'th = /θ/ — مش "تينك"',
+ thank:'th = /θ/ — مش "تانك"',through:'تنطق /θruː/',thought:'تنطق /θɔːt/',
+ usually:'تنطق /ˈjuːʒuəli/ — zh مش z',actually:'تنطق /ˈæktʃuəli/',
+ definitely:'٤ مقاطع: /ˈdefɪnətli/ — مش "ديفاينتلي"',especially:'تبدأ /ɪˈspeʃəli/ — مش "إسبيشالي"',
+ opportunity:'٥ مقاطع — التشديد على /tuː/: opp-or-TU-ni-ty',responsibility:'٦ مقاطع — التشديد على bil',
+ environment:'التشديد على /vaɪ/: en-VI-ron-ment',development:'التشديد على /vel/: de-VEL-op-ment',
+ communicate:'التشديد على /muː/: com-MU-ni-cate',experience:'التشديد على /pɪə/: ex-PE-ri-ence',
+ technology:'التشديد على /nol/: tech-NO-logy',university:'التشديد على /vɜː/: u-ni-VER-si-ty',
+ interesting:'تنطق /ˈɪntrəstɪŋ/ — ٣ مقاطع مش ٤',different:'تنطق /ˈdɪfrənt/ — مقطعين',
+ favorite:'تنطق /ˈfeɪvərɪt/ — ٣ مقاطع',temperature:'تنطق /ˈtemprətʃər/ — ٣ مقاطع',
+ comfortable_s:'',necessary:'حرف c واحد ينطق /s/ — /ˈnesəsəri/',
+ procedure:'تنطق /prəˈsiːdʒər/ — مش "بروسيدور"',invoice:'التشديد على الأول: /ˈɪnvɔɪs/',
+ budget:'الـ u = /ʌ/: /ˈbʌdʒɪt/',forecast:'الـ o = /ɔː/: /ˈfɔːkɑːst/',
+ quarterly:'/ˈkwɔːrtərli/ — ٣ مقاطع',agreement:'التشديد على /ɡriː/: a-GREE-ment',
+ negotiate:'التشديد على /ɡoʊ/: ne-GO-ti-ate',supplier:'/səˈplaɪər/ — التشديد على ply',
+ purchase:'/ˈpɜːrtʃəs/ — مش "برتشيز"',delivery:'التشديد على /lɪ/: de-LIV-er-y',
+ warehouse:'/ˈweərhaʊs/ — مش "وارهاوس"',inventory:'/ˈɪnvəntɔːri/',
+ quality:'/ˈkwɒləti/ — مش "كواليتي"',customer:'/ˈkʌstəmər/ — u = /ʌ/',
+ presentation:'٤ مقاطع — التشديد على /teɪ/: pre-sen-TA-tion',
+ analysis:'/əˈnæləsɪs/ — التشديد على /næl/',revenue:'/ˈrevənuː/ — التشديد على الأول',
+ expense:'/ɪkˈspens/',salary:'/ˈsæləri/ — ٣ مقاطع',
+ contract:'اسم: /ˈkɒntrækt/ — التشديد على الأول',department:'التشديد على /pɑːrt/: de-PART-ment',
+ manager:'/ˈmænɪdʒər/ — ٣ مقاطع',client:'/ˈklaɪənt/',feedback:'/ˈfiːdbæk/',
+ request:'التشديد على /kwest/: re-QUEST',approve:'/əˈpruːv/',confirm:'/kənˈfɜːrm/',
+ arrange:'/əˈreɪndʒ/',recommend:'التشديد على /mend/: rec-om-MEND'};
+
+function tipFor(word){
+  var w=String(word||'').toLowerCase().replace(/[^a-z']/g,'');
+  if(!w) return null;
+  if(SILENT[w]&&SILENT[w].length>1) return SILENT[w];
+  if(/^p/.test(w)&&w.length>2) return 'الـ p مش b — اطبق شفايفك وانفخ هوا: /p/';
+  if(/v/.test(w)) return 'الـ v مش f — الشفة تحت على الأسنان: /v/';
+  if(/th/.test(w)){
+    if(VOICED_TH[w]||/^th/.test(w)&&/^(the|this|that|these|those|there|they|them|their|then)$/.test(w)) return 'th مضمومة /ð/ — اللسان بين الأسنان واهتزاز بسيط';
+    return 'th = /θ/ — اللسان بين الأسنان من غير اهتزاز، مش "ت" ولا "س"';
+  }
+  if(/ed$/.test(w)&&w.length>3) return 'نهاية -ed: بعد صوت ساكن تبقى /t/ (worked)، بعد صوت مجهور /d/ (played)، بعد t/d تبقى /ɪd/ (wanted)';
+  if(/s$/.test(w)&&w.length>3&&!/ss$/.test(w)) return 'نهاية -s: /s/ بعد الأصوات المهموسة، /z/ بعد المجهورة، /ɪz/ بعد s, z, sh, ch';
+  if(w.length>=9) return 'كلمة طويلة — التشديد على مقطع واحد بس، والباقي خفيف';
+  return null;
+}
+var COMMON_TH={the:1,this:1,that:1,these:1,those:1,there:1,then:1,than:1,with:1};
+function focusTips(sentence){
+  var out=[],seen={};
+  String(sentence||'').split(/\s+/).forEach(function(raw){
+    var w=raw.toLowerCase().replace(/[^a-z']/g,'');
+    if(!w||seen[w]||COMMON_TH[w]) return;
+    var t=null;
+    if(SILENT[w]&&SILENT[w].length>1) t=SILENT[w];
+    else if(/th/.test(w)&&w.length>3) t='th = /θ/ — اللسان بين الأسنان من غير اهتزاز';
+    else if(/^p/.test(w)&&w.length>=4) t='الـ p مش b — اطبق شفايفك وانفخ هوا';
+    else if(/v/.test(w)&&w.length>=5) t='الـ v مش f — الشفة تحت على الأسنان';
+    else if(w.length>=10) t='كلمة طويلة — التشديد على مقطع واحد والباقي خفيف';
+    if(t){seen[w]=1;out.push({w:raw.replace(/[^A-Za-z'\-]/g,''),t:t})}
+  });
+  return out;
+}
+function trickyWords(sentence){
+  var out=[],seen={};
+  sentence.split(/\s+/).forEach(function(w){
+    var t=tipFor(w); if(t&&!seen[w.toLowerCase()]){seen[w.toLowerCase()]=1;out.push({w:w.replace(/[^A-Za-z']/g,''),t:t})}
+  });
+  return out;
+}
+
+/* ---------- scoring engine ---------- */
+var CONTR={"i'm":['i','am'],"i've":['i','have'],"i'll":['i','will'],"i'd":['i','would'],
+ "you're":['you','are'],"you've":['you','have'],"you'll":['you','will'],"you'd":['you','would'],
+ "he's":['he','is'],"she's":['she','is'],"it's":['it','is'],"that's":['that','is'],"what's":['what','is'],
+ "there's":['there','is'],"here's":['here','is'],"who's":['who','is'],"let's":['let','us'],
+ "we're":['we','are'],"we've":['we','have'],"we'll":['we','will'],"we'd":['we','would'],
+ "they're":['they','are'],"they've":['they','have'],"they'll":['they','will'],"they'd":['they','would'],
+ "don't":['do','not'],"doesn't":['does','not'],"didn't":['did','not'],"isn't":['is','not'],
+ "aren't":['are','not'],"wasn't":['was','not'],"weren't":['were','not'],"can't":['can','not'],
+ "couldn't":['could','not'],"won't":['will','not'],"wouldn't":['would','not'],"shouldn't":['should','not'],
+ "haven't":['have','not'],"hasn't":['has','not'],"hadn't":['had','not'],"mustn't":['must','not'],
+ "i'm_s":['i','am']};
+var NUMW={0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',8:'eight',9:'nine',10:'ten',
+ 11:'eleven',12:'twelve',13:'thirteen',14:'fourteen',15:'fifteen',16:'sixteen',17:'seventeen',18:'eighteen',19:'nineteen',
+ 20:'twenty',30:'thirty',40:'forty',50:'fifty',60:'sixty',70:'seventy',80:'eighty',90:'ninety',100:'hundred'};
+
+function tokensOf(text){
+  var words=String(text||'').replace(/[’`]/g,"'").split(/\s+/).filter(Boolean);
+  var out=[];
+  words.forEach(function(raw,i){
+    var clean=raw.toLowerCase().replace(/[^a-z0-9']/g,'');
+    if(!clean) return;
+    var exp;
+    if(CONTR[clean]) exp=CONTR[clean].slice();
+    else if(/^\d+$/.test(clean)&&NUMW[clean]) exp=[NUMW[clean]];
+    else exp=[clean.replace(/'/g,'')];
+    out.push({idx:i,raw:raw,clean:clean,toks:exp});
+  });
+  return out;
+}
+function flat(tokens){
+  var a=[];
+  tokens.forEach(function(t,wi){ t.toks.forEach(function(tk){ a.push({w:tk,wi:wi}) }) });
+  return a;
+}
+function lev(a,b){
+  if(a===b) return 0;
+  var m=a.length,n=b.length;
+  if(!m) return n; if(!n) return m;
+  var prev=new Array(n+1),cur=new Array(n+1),i,j;
+  for(j=0;j<=n;j++) prev[j]=j;
+  for(i=1;i<=m;i++){
+    cur[0]=i;
+    for(j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    for(j=0;j<=n;j++) prev[j]=cur[j];
+  }
+  return prev[n];
+}
+function levRatio(a,b){var d=lev(a,b),m=Math.max(a.length,b.length);return m?1-d/m:1}
+function phon(w){
+  var s=w.toLowerCase();
+  s=s.replace(/^kn/,'n').replace(/^wr/,'r').replace(/^ps/,'s').replace(/^mb/,'m');
+  s=s.replace(/ough$/,'o').replace(/ph/g,'f').replace(/ck/g,'k').replace(/qu/g,'kw')
+     .replace(/x/g,'ks').replace(/gh/g,'').replace(/wh/g,'w').replace(/dg/g,'j')
+     .replace(/tion$/,'shn').replace(/sion$/,'shn').replace(/ing$/,'in').replace(/ed$/,'d')
+     .replace(/(.)\1+/g,'$1')
+     .replace(/[aeiouy]+/g,'a');
+  return s;
+}
+function sim(a,b){
+  if(a===b) return 1;
+  var r=levRatio(a,b);
+  var p=phon(a)===phon(b)?0.92:0;
+  var shorter=Math.min(a.length,b.length);
+  var prefix=(shorter>=3&&a.slice(0,3)===b.slice(0,3))?0.1:0;
+  return Math.min(1,Math.max(r,p)+prefix);
+}
+function align(target,heard){
+  var n=target.length,m=heard.length,i,j;
+  var dp=[],op=[];
+  for(i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));op.push(new Array(m+1).fill(null))}
+  for(i=0;i<=n;i++){dp[i][0]=i;op[i][0]='del'}
+  for(j=0;j<=m;j++){dp[0][j]=j;op[0][j]='ins'}
+  for(i=1;i<=n;i++){
+    for(j=1;j<=m;j++){
+      var s=sim(target[i-1].w,heard[j-1].w);
+      var subCost=dp[i-1][j-1]+(s>=0.45?1-s:1.6);
+      var del=dp[i-1][j]+1, ins=dp[i][j-1]+1;
+      var best=subCost,bOp='sub';
+      if(del<best){best=del;bOp='del'}
+      if(ins<best){best=ins;bOp='ins'}
+      dp[i][j]=best;op[i][j]=bOp;
+    }
+  }
+  var ops=[],x=n,y=m;
+  while(x>0||y>0){
+    var o=(x>0&&y>0)?op[x][y]:(x>0?'del':'ins');
+    if(o==='sub'){ops.push({t:x-1,h:y-1,o:'sub'});x--;y--}
+    else if(o==='del'){ops.push({t:x-1,h:-1,o:'del'});x--}
+    else{ops.push({t:-1,h:y-1,o:'ins'});y--}
+  }
+  return ops.reverse();
+}
+function scoreSentence(targetText,heardText){
+  var tw=tokensOf(targetText),hw=tokensOf(heardText);
+  var tf=flat(tw),hf=flat(hw);
+  var res={score:0,words:[],tips:[],extras:[],heardText:heardText,empty:!hf.length};
+  if(!tf.length) return res;
+  if(!hf.length){ res.words=tw.map(function(t){return {w:t.raw,status:'missed'}}); return res; }
+  var ops=align(tf,hf);
+  var perWord=tw.map(function(){return []});
+  var got=0,total=0,extraCount=0,extraList=[];
+  ops.forEach(function(o){
+    if(o.o==='sub'){
+      var s=sim(tf[o.t].w,hf[o.h].w);
+      var st=s>=0.99?'ok':(s>=0.72?'near':'wrong');
+      var pts=st==='ok'?1:(st==='near'?0.65:0.15);
+      perWord[tf[o.t].wi].push({st:st,pts:pts,heard:hf[o.h].w,expect:tf[o.t].w});
+      got+=pts;total+=1;
+    } else if(o.o==='del'){
+      perWord[tf[o.t].wi].push({st:'missed',pts:0,heard:'',expect:tf[o.t].w});
+      total+=1;
+    } else { extraCount++; extraList.push(hf[o.h].w); }
+  });
+  var raw=total?got/total:0;
+  raw-=Math.min(0.15,extraCount*0.03);
+  res.score=Math.max(0,Math.round(raw*100));
+  res.words=tw.map(function(t,i){
+    var arr=perWord[i]; if(!arr.length) return {w:t.raw,status:'missed'};
+    var worst=arr.some(function(a){return a.st==='wrong'})?'wrong':
+              arr.some(function(a){return a.st==='missed'})?'missed':
+              arr.some(function(a){return a.st==='near'})?'near':'ok';
+    var heard=arr.map(function(a){return a.heard}).filter(Boolean).join(' ');
+    return {w:t.raw,status:worst,heard:heard,expect:arr[0].expect};
+  });
+  res.extras=extraList;
+  var seen={};
+  res.words.forEach(function(wd){
+    if(wd.status==='ok') return;
+    var t=tipFor(wd.w.replace(/[^A-Za-z']/g,''));
+    if(t&&!seen[t]){seen[t]=1;res.tips.push({w:wd.w,t:t})}
+    else if(wd.status!=='ok'&&wd.heard&&wd.heard!==wd.expect){
+      var key='h:'+wd.w;
+      if(!seen[key]){seen[key]=1;res.tips.push({w:wd.w,t:'اتسمعت "'+wd.heard+'" — قول "'+wd.expect+'" بالظبط وخلي النهاية واضحة',heard:wd.heard})}
+    }
+  });
+  return res;
+}
+
+/* ---------- practice state ---------- */
+var P={list:[],i:0,scores:[],done:false};
+
+function poolFor(){
+  var sec=S.settings.sec||'everyday', lvl=S.settings.level||'all';
+  var pool=ALL.filter(function(s){return s.sec===sec});
+  if(!pool.length) pool=ALL.slice();
+  if(sec==='everyday'&&lvl!=='all') pool=pool.filter(function(s){return s.lvl===lvl});
+  if(!pool.length) pool=ALL.slice();
+  return pool;
+}
+function buildSession(){
+  var pool=poolFor().slice();
+  var prog=S.prog||{};
+  if(S.settings.adaptive){
+    pool.sort(function(a,b){
+      var pa=prog[a.id]?prog[a.id].best:0, pb=prog[b.id]?prog[b.id].best:0;
+      var ra=pa>=85?1:0, rb=pb>=85?1:0;
+      if(ra!==rb) return ra-rb;
+      return pa-pb;
+    });
+    var head=pool.slice(0,Math.max(8,pool.length>>1));
+    pool=shuffle(head);
+  } else pool=shuffle(pool);
+  return pool.slice(0,S.settings.count||10);
+}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---------- home ---------- */
+function renderHome(){
+  var lv=$('chips-level'); lv.innerHTML='';
+  LEVELS.forEach(function(l){
+    var b=document.createElement('button');
+    b.className='chip'+(S.settings.level===l.id?' on':'');
+    b.textContent=l.t;
+    b.onclick=function(){S.settings.level=l.id;save();renderHome()};
+    lv.appendChild(b);
+  });
+  var sc=$('chips-sec'); sc.innerHTML='';
+  SECS.forEach(function(s){
+    var b=document.createElement('button');
+    b.className='chip'+(S.settings.sec===s.id?' on':'');
+    b.innerHTML=(s.icon?esc(s.icon)+' ':'')+esc(s.title);
+    b.onclick=function(){S.settings.sec=s.id;save();renderHome()};
+    sc.appendChild(b);
+  });
+  var mastered=0,tot=0,cnt=0;
+  Object.keys(S.prog||{}).forEach(function(k){var p=S.prog[k];if(p.best>=85)mastered++;tot+=p.best;cnt++});
+  $('st-mastered').textContent=arNum(mastered);
+  $('st-avg').textContent=cnt?arNum(Math.round(tot/cnt))+'%':'—';
+  $('st-tries').textContent=arNum(S.tries||0);
+  $('streak-n').textContent=arNum(S.streak.n||0);
+  var goal=10,dn=Math.min(goal,dailyCount());
+  $('goal-val').textContent=arNum(dn);
+  var gl=$('goal-line'); if(gl) gl.textContent='هدف النهاردة: '+dn+' من '+goal;
+  var arc=$('goal-arc'),C=2*Math.PI*35;
+  arc.setAttribute('stroke-dasharray',C.toFixed(0));
+  arc.setAttribute('stroke-dashoffset',(C*(1-dn/goal)).toFixed(0));
+  if(dn>=goal){$('hero-line').textContent='خلصت هدف النهاردة 👏 كمّل لو عايز، أو ارتاح وارجع بكرة.'}
+  else{$('hero-line').textContent='اسمعلجملة، قولها بصوتك، والتطبيق يقولك كل كلمة صح ولا محتاجة تدريب.'}
+  renderWeak();
+  var pool=poolFor().length;
+  $('btn-start').textContent='🎯 ابدأ التدريب — '+arNum(S.settings.count||10)+' جمل'+(pool?'':'');
+}
+function buildSecSheet(){
+  var g=$('secgrid'); if(!g) return; g.innerHTML='';
+  SECS.forEach(function(s){
+    var b=document.createElement('button');
+    b.className='chip'+(S.settings.sec===s.id?' on':'');
+    b.innerHTML=(s.icon?esc(s.icon)+' ':'')+esc(s.title);
+    b.onclick=function(){ S.settings.sec=s.id; save(); closeSecSheet(); renderHome(); };
+    g.appendChild(b);
+  });
+}
+function openSecSheet(){ buildSecSheet(); $('sheet-secs').classList.remove('hidden'); }
+function closeSecSheet(){ $('sheet-secs').classList.add('hidden'); }
+function renderWeak(){
+  var box=$('weak-list'); box.innerHTML='';
+  var arr=Object.keys(S.weak||{}).map(function(w){return {w:w,d:S.weak[w]}})
+    .filter(function(x){return x.d.n>=1}).sort(function(a,b){return b.d.n-a.d.n}).slice(0,14);
+  if(!arr.length){box.innerHTML='<span style="font-size:.8rem;color:#938875;font-weight:600">لسه مفيش كلمات ضعيفة. ابدأ التدريب.</span>';return}
+  arr.forEach(function(x){
+    var b=document.createElement('button');
+    b.className='wtag'; b.textContent=x.w;
+    b.onclick=function(){stopSpeak();speak(x.w,0.85)};
+    box.appendChild(b);
+  });
+}
+function recordWord(w,ok){
+  if(!w) return;
+  var k=w.toLowerCase().replace(/[^a-z']/g,'');
+  if(!k||k.length<2) return;
+  S.weak=S.weak||{};
+  var e=S.weak[k]||{n:0,best:0};
+  if(ok){ e.best=Math.max(e.best||0,100); if(e.n>0) e.n=Math.max(0,e.n-1); }
+  else e.n=(e.n||0)+1;
+  if(e.n===0&&e.best>=100) delete S.weak[k]; else S.weak[k]=e;
+  save();
+}
+
+/* ---------- views ---------- */
+function show(v){
+  ['home','practice','summary'].forEach(function(k){
+    var el=$('view-'+k); if(el) el.classList.toggle('hidden',k!==v);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function cur(){return P.list[P.i]}
+
+function startSession(){
+  touchStreak();
+  P={list:buildSession(),i:0,scores:[]};
+  show('practice'); renderSentence();
+}
+
+function renderSentence(){
+  stopSpeak(); clearResult();
+  var s=cur(); if(!s) return;
+  $('pnum').textContent=arNum(P.i+1)+'/'+arNum(P.list.length);
+  $('pbar').style.width=(P.i/P.list.length*100)+'%';
+  $('en').innerHTML=s.en.split(/\s+/).filter(Boolean).map(function(w){
+    return '<span class="w" data-w="'+esc(w.replace(/[^A-Za-z'\-]/g,''))+'">'+esc(w)+'</span>';
+  }).join(' ');
+  $('ar').textContent=s.ar||'';
+  $('ar').style.display=S.settings.showAr?'block':'none';
+  var tr=focusTips(s.en).slice(0,2);
+  var tb=$('pre-tip');
+  if(tr.length){
+    tb.classList.remove('hidden');
+    tb.innerHTML='💡 خلي بالك: '+tr.map(function(x){return '<b>'+esc(x.w)+'</b> — '+esc(x.t)}).join(' &nbsp;·&nbsp; ');
+  } else tb.classList.add('hidden');
+  $('btn-rec').className='rec-btn';
+  $('rec-label').textContent=selfMode()?'اضغط وسجّل صوتك':'اضغط واتكلم';
+  $('live').textContent='';
+  $('btn-hear-me').classList.add('hidden');
+}
+function clearResult(){ $('result').classList.add('hidden'); }
+
+/* ---------- self mode ---------- */
+function sttSupported(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function selfMode(){return !!S.settings.selfMode||!sttSupported()}
+
+/* ---------- recording ---------- */
+var REC=null,recActive=false,recTimer=null,alts=[],errored=false;
+var MR=null,mrChunks=[],lastBlobUrl=null,selfRating=false;
+
+function toggleRec(){
+  if(selfRating){ /* handled by rating buttons */ }
+  if(recActive){ stopRec(); return; }
+  if(speaking) stopSpeak();
+  if(selfMode()) startSelfRec(); else startSTT();
+}
+function startSTT(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){startSelfRec();return}
+  clearResult(); alts=[]; errored=false; lastHeard='';
+  try{REC=new SR()}catch(e){startSelfRec();return}
+  REC.lang='en-US'; REC.continuous=false; REC.interimResults=true; REC.maxAlternatives=5;
+  REC.onresult=function(e){
+    var interim='';
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      var r=e.results[i];
+      if(r.isFinal){ for(var k=0;k<r.length;k++){ if(r[k]&&r[k].transcript) alts.push(r[k].transcript) } }
+      else interim+=r[0].transcript+' ';
+    }
+    if(interim) $('live').textContent='… '+interim.trim();
+  };
+  REC.onerror=function(e){
+    errored=true;
+    var m={ 'not-allowed':'لازم تسمح للمتصفح باستخدام المايك 🎤',
+            'service-not-allowed':'خدمة التعرف على الكلام مش مسموحة هنا',
+            'no-speech':'مسألتش خالص — اضغط واتكلم على طول',
+            'audio-capture':'مفيش مايك متاح',
+            'network':'التصحيح محتاج نت — اتأكد من الاتصال',
+            'aborted':'اتلغى التسجيل'}[e.error]||('مشكلة في التسجيل: '+e.error);
+    $('live').textContent=m;
+  };
+  REC.onend=function(){ finishSTT(); };
+  try{ REC.start(); }catch(e){ $('live').textContent='المتصفح مش راضي يبدأ التسجيل — جرّب تحدّث الصفحة'; return; }
+  recActive=true; setRecUI(true);
+  recTimer=setTimeout(function(){ if(recActive) stopRec(); },12000);
+}
+function stopRec(){
+  clearTimeout(recTimer);
+  if(REC){ try{REC.stop()}catch(e){} }
+  if(MR&&MR.state!=='inactive'){ try{MR.stop()}catch(e){} }
+  recActive=false; setRecUI(false);
+}
+function setRecUI(on){
+  var b=$('btn-rec');
+  b.className='rec-btn'+(on?' rec':'');
+  $('rec-label').textContent=on?'بسمعك… اتكلم عادي':'اضغط واتكلم';
+  if(on) $('live').textContent='…';
+}
+function finishSTT(){
+  recActive=false; setRecUI(false); clearTimeout(recTimer);
+  if(!alts.length){
+    if(!errored) $('live').textContent='مسألتش خالص — اضغط واتكلم على طول';
+    return;
+  }
+  var best=null,bestScore=-1;
+  alts.forEach(function(a){
+    var r=scoreSentence(cur().en,a);
+    if(r.score>bestScore){bestScore=r.score;best=a}
+  });
+  showResult(scoreSentence(cur().en,best),best);
+}
+
+/* self-recording fallback */
+function startSelfRec(){
+  if(!navigator.mediaDevices||!window.MediaRecorder){
+    $('live').textContent='المتصفح دا مش بيسجل صوت. استخدم Chrome أو Safari.';
+    return;
+  }
+  clearResult();
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    mrChunks=[];
+    MR=new MediaRecorder(stream);
+    MR.ondataavailable=function(e){ if(e.data&&e.data.size) mrChunks.push(e.data) };
+    MR.onstop=function(){
+      stream.getTracks().forEach(function(t){t.stop()});
+      if(lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl=URL.createObjectURL(new Blob(mrChunks,{type:mrChunks[0]?mrChunks[0].type:'audio/webm'}));
+      selfRating=true;
+      $('live').textContent='سجلت ✓ — اسمع الجملة، بعدين اسمع تسجيلك، وقيّم نفسك';
+      $('btn-hear-me').classList.remove('hidden');
+      showSelfResult();
+    };
+    MR.start();
+    recActive=true; setRecUI(true);
+    recTimer=setTimeout(function(){ if(recActive) stopRec(); },15000);
+  }).catch(function(){
+    $('live').textContent='مش قادر أوصل للمايك — لازم تسمح للمتصفح';
+  });
+}
+function showSelfResult(){
+  var r=$('result'); r.classList.remove('hidden');
+  $('score-val').textContent='؟';
+  $('score-arc').setAttribute('stroke-dashoffset',245);
+  $('verdict').textContent='قيّم نفسك';
+  $('verdict-sub').textContent='اسمع الجملة الأصلية، بعدين تسجيلك، وقارن';
+  $('words').innerHTML='';
+  $('tips').innerHTML='<div class="tip">اسمعلجملة من 🔊 الأول، وبعدين سمع تسجيلك من 👂، وقول لنفسك: كل كلمة نطقتها زي الأصل؟</div>'+
+    '<div class="actions" style="margin-top:10px"><button class="btn ghost" data-rate="100">✅ نطقت صح</button><button class="btn ghost" data-rate="65">🟡 قريب</button><button class="btn ghost" data-rate="20">❌ غلط</button></div>';
+  $('tips').querySelectorAll('[data-rate]').forEach(function(b){
+    b.onclick=function(){ selfRate(+b.getAttribute('data-rate')); };
+  });
+}
+function selfRate(v){
+  var s=cur(); P.scores.push(v);
+  S.prog=S.prog||{}; var p=S.prog[s.id]||{best:0,tries:0};
+  p.tries++; p.best=Math.max(p.best,v); S.prog[s.id]=p; S.tries=(S.tries||0)+1;
+  bumpDaily(); save();
+  $('score-val').textContent=arNum(v)+'%';
+  $('verdict').textContent=v>=90?'نطق ممتاز 👏':v>=60?'كويس — كمّل':'محتاج تدريب';
+  $('tips').innerHTML='<div class="tip">سجلت المحاولة ✓</div>';
+  selfRating=false;
+}
+
+/* ---------- result ---------- */
+function showResult(res,heard){
+  var s=cur();
+  P.scores.push(res.score);
+  S.prog=S.prog||{};
+  var p=S.prog[s.id]||{best:0,tries:0};
+  p.tries++; p.best=Math.max(p.best,res.score); S.prog[s.id]=p;
+  S.tries=(S.tries||0)+1; bumpDaily(); save();
+  res.words.forEach(function(w){ recordWord(w.w,w.status==='ok') });
+
+  var r=$('result'); r.classList.remove('hidden');
+  var col=res.score>=85?'#22a05c':res.score>=60?'#e79a24':'#e0403f';
+  $('score-val').textContent=arNum(res.score)+'%';
+  $('score-val').style.color=col;
+  var C=2*Math.PI*39, arc=$('score-arc');
+  arc.setAttribute('stroke',col);
+  arc.setAttribute('stroke-dasharray',C.toFixed(0));
+  arc.setAttribute('stroke-dashoffset',(C*(1-res.score/100)).toFixed(0));
+  $('verdict').textContent=res.score>=92?'نطق ممتاز 👏':res.score>=78?'كويس جداً 💪':res.score>=58?'قريب — محتاج شوية شغل':'محتاج تدريب 🔁';
+  $('verdict').style.color=col;
+  var ok=res.words.filter(function(w){return w.status==='ok'}).length;
+  $('verdict-sub').innerHTML=arNum(ok)+' من '+arNum(res.words.length)+' كلمة صح'+
+    (res.extras.length?' · زوّدت '+arNum(res.extras.length)+' كلمة':'')+
+    '<br><span style="font-size:.74rem">بسمعك: <b class="iso">'+esc(heard||'')+'</b></span>';
+  $('words').innerHTML=res.words.map(function(w){
+    var t=w.w.replace(/[^A-Za-z'\-]/g,'');
+    return '<span class="wchip '+w.status+'" data-w="'+esc(t)+'">'+esc(w.w)+'</span>';
+  }).join('');
+  $('words').querySelectorAll('[data-w]').forEach(function(el){
+    el.onclick=function(){stopSpeak();speak(el.getAttribute('data-w'),0.85)};
+  });
+  var tips=res.tips.slice(0,4);
+  $('tips').innerHTML=tips.length?tips.map(function(x){
+    return '<div class="tip"><b>'+esc(x.w)+'</b> — '+esc(x.t)+'</div>';
+  }).join(''):'<div class="tip">مفيش أخطاء واضحة في المحاولة دي — جرّب جملة أصعب أو زوّد السرعة.</div>';
+  $('btn-hear-me').classList.toggle('hidden',!lastBlobUrl);
+  setTimeout(function(){ try{ r.scrollIntoView({behavior:'smooth',block:'center'}) }catch(e){} },60);
+}
+function nextSentence(){
+  if(P.i<P.list.length-1){ P.i++; renderSentence(); }
+  else renderSummary();
+}
+function renderSummary(){
+  var avg=P.scores.length?Math.round(P.scores.reduce(function(a,b){return a+b},0)/P.scores.length):0;
+  $('sum-score').textContent=arNum(avg)+'%';
+  $('sum-lbl').textContent='متوسط '+arNum(P.scores.length)+' جملة في الجلسة';
+  var s=P.list[P.i];
+  var weak=Object.keys(S.weak||{}).filter(function(k){return S.weak[k].n>0}).sort(function(a,b){return S.weak[b].n-S.weak[a].n}).slice(0,12);
+  $('sum-words').innerHTML=weak.map(function(w){return '<span class="wtag">'+esc(w)+'</span>'}).join('')||'<span style="font-size:.8rem;color:#938875">مفيش كلمات ضعيفة — تمام 👌</span>';
+  $('sum-tips').innerHTML='<div class="tip">الجلسة خلصت. الكلمات اللي فوق دي اللي محتاجة شغل — اضغط عليها في الصفحة الرئيسية تسمعها.</div>';
+  show('summary');
+}
+
+/* ---------- settings & wiring ---------- */
+function openSheet(){ $('sheet').classList.remove('hidden'); }
+function closeSheet(){ $('sheet').classList.add('hidden'); }
+
+function init(){
+  if(window.speechSynthesis){
+    loadVoices();
+    speechSynthesis.onvoiceschanged=loadVoices;
+    setTimeout(loadVoices,400); setTimeout(loadVoices,1200);
+  }
+  /* home */
+  $('btn-start').onclick=startSession;
+  $('btn-settings').onclick=openSheet;
+  $('btn-close-sheet').onclick=closeSheet;
+  $('btn-all-secs').onclick=openSecSheet;
+  $('btn-close-secs').onclick=closeSecSheet;
+  $('sheet-secs').onclick=function(e){ if(e.target===$('sheet-secs')) closeSecSheet(); };
+  $('sheet').onclick=function(e){ if(e.target===$('sheet')) closeSheet(); };
+
+  /* practice */
+  $('btn-quit').onclick=function(){ stopSpeak(); stopRec(); show('home'); renderHome(); };
+  $('btn-play').onclick=function(){ stopSpeak(); speak(cur().en,S.settings.rate); };
+  $('btn-slow').onclick=function(){ stopSpeak(); speak(cur().en,0.62); };
+  $('btn-hide-ar').onclick=function(){
+    S.settings.showAr=!S.settings.showAr; save();
+    $('ar').style.display=S.settings.showAr?'block':'none';
+    $('btn-hide-ar').textContent=S.settings.showAr?'🫣 اخفي المعنى':'👁️ اظهر المعنى';
+    var sw=$('sw-ar'); if(sw) sw.classList.toggle('on',!!S.settings.showAr);
+  };
+  $('en').addEventListener('click',function(e){
+    var t=e.target.closest?e.target.closest('[data-w]'):null;
+    if(t&&t.getAttribute('data-w')){ stopSpeak(); speak(t.getAttribute('data-w'),0.8); }
+  });
+  $('btn-rec').onclick=toggleRec;
+  $('btn-again').onclick=function(){ clearResult(); lastHeard=''; $('live').textContent=''; };
+  $('btn-next').onclick=nextSentence;
+  $('btn-hear-me').onclick=function(){
+    if(!lastBlobUrl) return;
+    stopSpeak();
+    var a=new Audio(lastBlobUrl); a.play();
+  };
+
+  /* summary */
+  $('btn-home').onclick=function(){ show('home'); renderHome(); };
+  $('btn-again-session').onclick=startSession;
+
+  /* settings controls */
+  $('sel-voice').onchange=function(){
+    S.settings.voice=this.value; save();
+    for(var i=0;i<VOICES.length;i++) if(VOICES[i].name===this.value) chosen=VOICES[i];
+    speak('This is how I sound.',S.settings.rate);
+  };
+  $('sel-rate').value=String(S.settings.rate);
+  $('sel-rate').onchange=function(){ S.settings.rate=parseFloat(this.value); save(); speak(cur&&cur()?cur().en:'This is a test',S.settings.rate) };
+  $('sel-count').value=String(S.settings.count);
+  $('sel-count').onchange=function(){ S.settings.count=parseInt(this.value,10); save(); renderHome(); };
+  var swAr=$('sw-ar');
+  swAr.classList.toggle('on',!!S.settings.showAr);
+  swAr.onclick=function(){ S.settings.showAr=!S.settings.showAr; save(); swAr.classList.toggle('on',!!S.settings.showAr); $('btn-hide-ar').textContent=S.settings.showAr?'🫣 اخفي المعنى':'👁️ اظهر المعنى'; };
+  var swAd=$('sw-adaptive');
+  swAd.classList.toggle('on',!!S.settings.adaptive);
+  swAd.onclick=function(){ S.settings.adaptive=!S.settings.adaptive; save(); swAd.classList.toggle('on',!!S.settings.adaptive); };
+  var swSelf=$('sw-self');
+  if(swSelf){
+    swSelf.classList.toggle('on',!!S.settings.selfMode);
+    swSelf.onclick=function(){ S.settings.selfMode=!S.settings.selfMode; save(); swSelf.classList.toggle('on',!!S.settings.selfMode);
+      toast(S.settings.selfMode?'وضع التسجيل الذاتي اتفعّل':'التصحيح التلقائي اتفعّل'); };
+  }
+
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){ stopSpeak(); } });
+  renderHome(); show('home');
+  try{
+    var h=location.hash;
+    if(h==='#p'){ startSession(); }
+    else if(h==='#r'){ startSession(); var t=cur().en, ws=t.split(' '), last=ws.length-1;
+      var bad=ws.map(function(w,i){ if(i===last) return w.replace(/[^A-Za-z]/g,'')+'s'; if(i===1) return 'a'; return w; }).join(' ');
+      showResult(scoreSentence(t,bad),bad); }
+    else if(h==='#s'){ startSession(); P.scores=[92,78,85,60]; P.i=P.list.length-1; renderSummary(); }
+  }catch(e){}
+  if(!sttSupported()) setTimeout(function(){ toast('التصحيح التلقائي مش متاح في المتصفح دا — هنسجل ونقيّم نفسك'); },1200);
+}
+
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+
+
+</script>
+</body>
+</html>
