@@ -54,7 +54,7 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
 @keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.1)}}
 
 /* chat */
-.chat{flex:1;overflow-y:auto;padding:10px 14px 6px;display:flex;flex-direction:column;gap:10px}
+.chat{display:none;flex:1;overflow-y:auto;padding:10px 14px 6px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:86%;padding:10px 13px;border-radius:16px;font-size:.92rem;line-height:1.6;animation:pop .18s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .msg.bot{align-self:flex-start;background:linear-gradient(180deg,#262d4d,#1e2440);border:1px solid var(--line);border-bottom-left-radius:5px}
@@ -89,6 +89,14 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
 .toast.on{opacity:1}
 .top{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
 .tbtn{background:rgba(20,24,42,.75);border:1px solid var(--line);color:var(--ink2);padding:6px 11px;border-radius:999px;font-size:.72rem;font-weight:800}
+
+.chat.on{display:flex}
+
+.modes{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.mode{padding:8px 12px;border-radius:12px;background:#1a2038;border:1.5px solid var(--line);font-size:.76rem;font-weight:800;color:var(--ink2)}
+.mode.on{background:linear-gradient(90deg,#7c5cff,#22d3ee);border-color:transparent;color:#0f1220}
+
+.msg.bot .w{cursor:pointer;border-bottom:1px dotted rgba(160,175,255,.5);padding-bottom:1px}
 
 </style>
 </head>
@@ -157,6 +165,12 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
         <div class="nm">زيد</div>
         <div class="ds">شاب فانتازيا، هادي وذكي<br>وبيحب القصص والخطط</div>
       </button>
+    </div>
+
+    <div class="modes">
+      <button class="mode on" data-md="chat">💬 محادثة حرة</button>
+      <button class="mode" data-md="ar2en">🇪🇬 عربي → إنجليزي</button>
+      <button class="mode" data-md="en2ar">🇬🇧 إنجليزي → معنى</button>
     </div>
 
     <div class="lvls">
@@ -246,8 +260,9 @@ var LVL={beginner:'He is a beginner: use very simple words and short sentences (
  intermediate:'He is intermediate (B1-B2): natural everyday English, but keep sentences short and clear.',
  advanced:'He is advanced (C1): speak naturally and richly, use idioms, but stay clear.'};
 
-var S={char:'leila',level:'intermediate',hist:[],engine:'',voice:null,voices:[]};
+var S={char:'leila',level:'intermediate',mode:'chat',hist:[],engine:'',voice:null,voices:[]};
 var usePuter=false;
+var MODE_TEXT={chat:'💬 محادثة',ar2en:'🇪🇬 عربي → إنجليزي',en2ar:'🇬🇧 إنجليزي → معنى'};
 var busy=false,listening=false,REC=null,recTimer=null,alts=[];
 
 /* ---------- utils ---------- */
@@ -288,12 +303,30 @@ function stopSpeak(){if(window.speechSynthesis)speechSynthesis.cancel();setTalki
 /* ---------- engine ---------- */
 function systemPrompt(){
   var c=CHARS[S.char];
+  if(S.mode==='ar2en') return 'You are a warm English teacher chatting with Mohamed, an Egyptian learner. He writes in Arabic; you answer in English.'+
+   ' ALWAYS answer with ONE JSON object, nothing else: '+
+   '{"reply":"<the English translation of what he said, in natural spoken English — this is the main thing>",'+
+   '"ar":"<his Arabic repeated back, cleaned up>",'+
+   '"note_ar":"<one short Egyptian-Arabic tip: a word choice or a more natural way to say it>",'+
+   '"corrections":[{"wrong":"<if HE tried English himself and got it wrong, his words>","right":"<corrected English>","why_ar":"<short reason>"}],'+
+   '"pron":[],"mistake":null}\n'+
+   'If he writes English instead of Arabic, treat it as a translation attempt: correct it in corrections and give the best English in reply. Keep note_ar very short.';
+  if(S.mode==='en2ar') return 'You are a warm English teacher chatting with Mohamed, an Egyptian learner. He writes in English; you explain it in Arabic.'+
+   ' ALWAYS answer with ONE JSON object, nothing else: '+
+   '{"reply":"<one short English sentence reacting to what he said, ending with a short question>",'+
+   '"ar":"<the ARABIC MEANING of HIS English sentence, in Egyptian colloquial — this is the main thing>",'+
+   '"note_ar":"<one short tip: a better word or more natural phrasing>",'+
+   '"corrections":[{"wrong":"<his exact wrong words>","right":"<corrected>","why_ar":"<short reason>"}],'+
+   '"pron":["<1-3 hard words from his sentence>"],"mistake":null}\n'+
+   'Translate his sentence faithfully first; then the tip.';
   return c.persona+' '+LVL[S.level]+'\n'+
   'ALWAYS answer with ONE JSON object and nothing else (no markdown), in this exact shape:\n'+
   '{"reply":"<your English reply: 1-2 short sentences, reacts to what he said, and ALWAYS ends with one short question>",'+
   '"ar":"<Arabic translation of YOUR reply, Egyptian colloquial>",'+
   '"corrections":[{"wrong":"<his exact wrong words>","right":"<corrected version>","why_ar":"<very short reason in Egyptian Arabic>"}],'+
-  '"pron":["<1-3 English words from HIS sentence that are hard for Arabic speakers: th, p, v, silent letters, stress>"]}\n'+
+  '"pron":["<1-3 English words from HIS sentence that are hard for Arabic speakers: th, p, v, silent letters, stress>"],"mistake":{"wrong":"<the wrong bit exactly as in your reply>","right":"<correct version>","why_ar":"<short reason in Egyptian Arabic>"}}\n'+
+  'MEANING ON DEMAND: if he asks what a word or a sentence means (for example \'يعني إيه go\' or \'what does this mean\'), answer instantly: put the Arabic meaning in "ar" and one very short English example sentence in "reply". Do this at any point in the chat, for single words too.\n'+
+  'MISTAKE GAME: in about one reply out of four put ONE small deliberate mistake inside your reply (wrong tense, wrong preposition, or one wrong word) so he can catch it, and describe it in "mistake"; in every other reply set "mistake":null. Never explain it yourself.\n'+
   'Rules: never repeat his sentence back as your reply. Only real grammar or vocabulary mistakes go in corrections (max 3, [] if none). pron only from his own words ([] if none). Keep Arabic short and natural.';
 }
 function histMsgs(userText){
@@ -345,10 +378,11 @@ function parseOut(txt){
 }
 
 /* ---------- chat ui ---------- */
-function addBubble(who,en,ar){
+function addBubble(who,en,ar,note){
   var d=document.createElement('div');
   d.className='msg '+(who==='me'?'me':'bot');
-  d.innerHTML='<div class="en">'+esc(en)+'</div>'+(ar?'<div class="ar">'+esc(ar)+'</div>':'');
+  var enHtml=who==='me'?esc(en):String(en||'').split(/(\s+)/).map(function(t){return /^[A-Za-z][A-Za-z'’.-]*$/.test(t)?'<span class="w" data-w="'+esc(t.replace(/[^A-Za-z'’-]/g,''))+'">'+esc(t)+'</span>':esc(t)}).join('');
+  d.innerHTML='<div class="en">'+enHtml+'</div>'+(ar?'<div class="ar">'+esc(ar)+'</div>':'')+(note?'<div class="ar" style="border-top:none;padding-top:0">💡 '+esc(note)+'</div>':'');
   $('chat').appendChild(d); scrollChat(); return d;
 }
 function scrollChat(){var c=$('chat');c.scrollTop=c.scrollHeight}
@@ -363,19 +397,14 @@ function delTyping(){var t=$('typing');if(t)t.remove()}
 function addFixCard(res){
   var corr=(res.corrections||[]).filter(function(c){return c&&c.right});
   var pron=(res.pron||[]).map(function(p){return typeof p==='string'?p:(p&&(p.english||p.word))}).filter(Boolean);
-  if(!corr.length&&!pron.length){
-    var ok=document.createElement('div');
-    ok.className='fix'; ok.style.borderColor='#1f5c46';
-    ok.innerHTML='<div class="hd" style="color:#2ee6a8">✓ مفيش أخطاء في الجملة دي</div>';
-    $('chat').appendChild(ok); scrollChat(); return;
-  }
+  if(!corr.length&&!pron.length) return;
   var d=document.createElement('div'); d.className='fix';
-  var h='<div class="hd">✎ تصحيح</div>';
+  var h='<div class="hd">✎ تصحيح الكلام</div>';
   corr.slice(0,3).forEach(function(c){
     h+='<div class="it"><span class="wr">'+esc(c.wrong||'')+'</span><span style="color:#7f88ad">→</span><span class="ri">'+esc(c.right||'')+'</span>'+
        (c.why_ar?'<div class="why">'+esc(c.why_ar)+'</div>':'')+'</div>';
   });
-  if(pron.length) h+='<div class="pron">صعّب النطق: '+pron.slice(0,3).map(function(w){return '<b>'+esc(w)+'</b>'}).join(' · ')+'</div>';
+  if(pron.length) h+='<div class="pron">🗣️ تصحيح النطق — ركّز على: '+pron.slice(0,3).map(function(w){return '<b>'+esc(w)+'</b>'}).join(' · ')+'</div>';
   if(corr.length) h+='<button class="drill">🎤 اتدرّب على الجملة الصح</button>';
   d.innerHTML=h;
   var btn=d.querySelector('.drill');
@@ -421,7 +450,7 @@ function listen(onFinal,onPartial){
   if(!SR){toast('المتصفح دا مش بيدعم التعرف على الكلام — استخدم Chrome أو Safari، أو اكتب في الخانة');return false}
   try{REC=new SR()}catch(e){return false}
   alts=[]; var err=false;
-  REC.lang='en-US'; REC.continuous=false; REC.interimResults=true; REC.maxAlternatives=5;
+  REC.lang=(S.mode==='ar2en')?'ar-EG':'en-US'; REC.continuous=false; REC.interimResults=true; REC.maxAlternatives=5;
   REC.onresult=function(e){
     var interim='';
     for(var i=e.resultIndex;i<e.results.length;i++){
@@ -453,6 +482,37 @@ function micUI(on){
   if(on) status('بتسمعك…'); else if(!busy) status('جاهز');
 }
 
+function addCatchCard(m,res){
+  var d=document.createElement('div'); d.className='catch';
+  d.innerHTML='<div class="q">🔍 غلطة مقصودة في كلامي — تقدر تمسكها؟</div>'+
+    '<div class="row2"><input placeholder="اكتب التصحيح بالإنجليزي…"><button>ابعت</button><button class="mic2" style="background:#245c47">🎤</button></div>';
+  var inp=d.querySelector('input'), send=d.querySelector('button'), mic=d.querySelector('.mic2');
+  function submit(){
+    var v=inp.value.trim(); if(!v) return;
+    var sc=scoreDrill(m.right,v);
+    var box=document.createElement('div');
+    if(sc.score>=65){
+      box.className='ok'; box.textContent='✅ صح! المفروض: '+m.right+(m.why_ar?' — '+m.why_ar:'');
+      S.catches=(S.catches||0)+1; updScore();
+    } else {
+      box.className='no'; box.textContent='❌ لأ، جرّب تاني. الرد كان فيه: '+m.wrong;
+    }
+    d.querySelector('.row2').replaceWith(box);
+  }
+  send.onclick=submit;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();submit()} });
+  mic.onclick=function(){
+    stopSpeak();
+    listen(function(a){
+      if(!a.length) return;
+      inp.value=a.slice().sort(function(x,y){return toks(y).length-toks(x).length})[0];
+      submit();
+    },function(p){ inp.value=p });
+  };
+  $('chat').appendChild(d); scrollChat();
+}
+function updScore(){ var el=$('score'); if(el) el.textContent='🎯 '+(S.catches||0); }
+
 /* ---------- flow ---------- */
 var GREET={
  leila:{en:"Hey Mohamed! I'm Leila. I'm really glad we get to talk. So tell me — how was your day today?",ar:"أهلاً محمد! أنا ليلى. مبسوطة إننا هنتكلم. قولي، يومك كان إيه النهاردة؟"},
@@ -466,14 +526,18 @@ function buildMsgs(){
 function startChat(){
   var c=CHARS[S.char];
   $('v-pick').classList.add('hidden');
+  $('chat').classList.add('on');
   $('v-stage').classList.remove('hidden');
   $('v-bar').style.display='block';
   $('chname').textContent=c.name;
+  var mb=$('modebadge'); if(mb) mb.textContent=MODE_TEXT[S.mode]||'';
   $('ch-leila').classList.toggle('hidden',S.char!=='leila');
   $('ch-zaid').classList.toggle('hidden',S.char!=='zaid');
-  $('chat').innerHTML=''; S.hist=[]; busy=false;
+  $('chat').innerHTML=''; S.hist=[]; busy=false; S.catches=0; updScore();
   S.voice=pickVoice(c.voice);
   var g=GREET[S.char];
+  if(S.mode==='ar2en') g={en:'Say anything in Arabic — I will give you the English for it. Ready?',ar:'قول أي حاجة بالعربي وأنا أقولك الإنجليزي بتاعها. جاهز؟'};
+  if(S.mode==='en2ar') g={en:'Say a sentence in English and I will tell you what it means in Arabic. Go ahead!',ar:'قول جملة بالإنجليزي وأنا أقولك معناها بالعربي. اتفضل!'};
   addBubble('bot',g.en,g.ar);
   S.hist.push({role:'assistant',content:g.en});
   status('بتتكلم…');
@@ -493,8 +557,9 @@ function sendUser(text){
     if(!res.reply) res.reply='Sorry, could you say that again?';
     delTyping();
     S.hist.push({role:'assistant',content:res.reply});
-    addBubble('bot',res.reply,res.ar);
+    addBubble('bot',res.reply,res.ar,res.note_ar);
     addFixCard(res);
+    if(res.mistake&&res.mistake.right) addCatchCard(res.mistake,res);
     busy=false; $('btn-mic').classList.remove('busy');
     status('بتتكلم…');
     speak(res.reply,null,function(){ status('جاهز') });
@@ -551,6 +616,12 @@ function init(){
       el.classList.add('on'); S.level=el.getAttribute('data-lv');
     };
   });
+  document.querySelectorAll('.mode').forEach(function(el){
+    el.onclick=function(){
+      document.querySelectorAll('.mode').forEach(function(x){x.classList.remove('on')});
+      el.classList.add('on'); S.mode=el.getAttribute('data-md');
+    };
+  });
   $('btn-start').onclick=startChat;
   $('btn-mic').onclick=function(){
     if(busy) return;
@@ -568,8 +639,15 @@ function init(){
   $('btn-restart').onclick=function(){
     stopSpeak(); if(listening){try{REC.stop()}catch(e){}} 
     $('v-stage').classList.add('hidden'); $('v-bar').style.display='none';
-    $('v-pick').classList.remove('hidden'); $('chat').innerHTML='';
+    $('v-pick').classList.remove('hidden'); $('chat').classList.remove('on'); $('chat').innerHTML='';
   };
+  $('chat').addEventListener('click',function(e){
+    var t=e.target.closest?e.target.closest('[data-w]'):null;
+    if(!t) return;
+    var w=t.getAttribute('data-w'); if(!w||busy) return;
+    var inBot=t.closest('.msg.bot'); if(!inBot) return;
+    sendUser('يعني إيه "'+w+'"؟');
+  });
   document.addEventListener('visibilitychange',function(){ if(document.hidden){ stopSpeak() } });
   /* engine hint */
   setTimeout(function(){
