@@ -379,8 +379,10 @@ function addFixCard(res,hisText){
        (c.why_ar?'<div class="why">'+esc(c.why_ar)+'</div>':'')+'</div>';
   });
   if(pron.length) h+='<div class="pron">🗣️ تصحيح النطق — ركّز على: '+pron.slice(0,3).map(function(w){return '<b>'+esc(w)+'</b>'}).join(' · ')+'</div>';
-  if(corr.length) h+='<button class="drill">🎤 اتدرّب على الجملة الصح</button>';
+  if(corr.length) h+='<button class="drill">🎤 اتدرّب على الجملة الصح</button><button class="drill" data-bad="1" style="background:#2a2438;border-color:#4a3f66;color:#c9b8ff;margin-inline-start:6px">✋ مش غلط</button>';
   d.innerHTML=h;
+  var bad=d.querySelector('[data-bad]');
+  if(bad) bad.onclick=function(){ d.remove(); toast('اتشال — هنعتبره صح'); };
   var btn=d.querySelector('.drill');
   if(btn){
     var sentence=corr.map(function(c){return c.right}).join(' ');
