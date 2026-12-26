@@ -150,8 +150,9 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
     </div>
 
     <div class="lvls">
+      <button class="lvl on" data-lv="auto">تلقائي</button>
       <button class="lvl" data-lv="beginner">مبتدئ</button>
-      <button class="lvl on" data-lv="intermediate">متوسط</button>
+      <button class="lvl" data-lv="intermediate">متوسط</button>
       <button class="lvl" data-lv="advanced">متقدم</button>
     </div>
     <button class="go" id="btn-start">ابدأ المحادثة 🎙️</button>
@@ -176,6 +177,7 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
       <button class="mic" id="btn-mic" aria-label="اتكلم">
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></svg>
       </button>
+      <button class="tbtn" id="btn-lang" style="background:#1a2038;border:1px solid #2b3350;padding:8px 10px">EN</button>
       <div class="inp">
         <input id="txt" placeholder="أو اكتب هنا بالإنجليزي…" autocomplete="off">
         <button id="btn-send">➤</button>
@@ -194,15 +196,15 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
 var $=function(id){return document.getElementById(id)};
 var CHARS={
  leila:{name:'ليلى',en:'Leila',voice:'female',pitch:1.12,rate:0.97,
-  persona:'You are Leila, a warm, curious 24-year-old English conversation partner from London, chatting with Mohamed, an Egyptian man learning English. You are friendly, a little playful, and genuinely interested in his life, work and plans.'},
+  persona:'You are Leila, a warm, curious 24-year-old English conversation partner from London. You are friendly, a little playful, and genuinely interested in the life, work and plans of whoever you are talking to.'},
  zaid:{name:'زيد',en:'Zaid',voice:'male',pitch:0.82,rate:0.93,
-  persona:'You are Zaid, a calm, clever young man from a fantasy world (an elf with silver hair), chatting with Mohamed, an Egyptian man learning English. You speak simply and warmly, you love stories, plans and imagining adventures, and you are curious about his world.'}
+  persona:'You are Zaid, a calm, clever young man from a fantasy world (an elf with silver hair). You speak warmly and simply, you love stories, plans and imagining adventures, and you are curious about the world of whoever you are talking to.'}
 };
-var LVL={beginner:'He is a beginner: use very simple words and short sentences (A1-A2). Speak slowly and clearly.',
+var LVL={auto:'Work out the level of the person you are talking to from their own words, and keep re-checking it every message: with a beginner use very simple words and short sentences; with an intermediate speaker use natural everyday English; with an advanced speaker speak naturally and richly. Never assume a fixed level and never talk down to them.',beginner:'He is a beginner: use very simple words and short sentences (A1-A2). Speak slowly and clearly.',
  intermediate:'He is intermediate (B1-B2): natural everyday English, but keep sentences short and clear.',
  advanced:'He is advanced (C1): speak naturally and richly, use idioms, but stay clear.'};
 
-var S={char:'leila',level:'intermediate',mode:'chat',hist:[],engine:'',voice:null,voices:[]};
+var S={char:'leila',level:'auto',mode:'chat',hist:[],engine:'',voice:null,voices:[],mem:{name:'',weak:[],summary:'',turns:0}};
 var usePuter=false;
 var MODE_TEXT={chat:'💬 محادثة',ar2en:'🇪🇬 عربي → إنجليزي',en2ar:'🇬🇧 إنجليزي → معنى'};
 var busy=false,listening=false,REC=null,recTimer=null,alts=[];
@@ -215,10 +217,20 @@ function setTalking(on){var st=$('v-stage');if(!st)return;st.classList.toggle('t
 
 /* ---------- voices ---------- */
 function loadVoices(){
-  S.voices=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(function(v){return /^en/i.test(v.lang)});
-  if(!S.voices.length&&window.speechSynthesis) S.voices=speechSynthesis.getVoices();
+  var all=(window.speechSynthesis?speechSynthesis.getVoices():[]);
+  S.allVoices=all;
+  S.voices=all.filter(function(v){return /^en/i.test(v.lang)});
+  if(!S.voices.length) S.voices=all;
   S.voice=pickVoice(CHARS[S.char].voice);
+  S.arVoice=pickArVoice(all);
 }
+function pickArVoice(all){
+  var ar=(all||[]).filter(function(v){return /^ar/i.test(v.lang)});
+  if(!ar.length) return null;
+  var score=function(v){var s=0;if(/[-_]EG/i.test(v.lang))s+=10;if(/Google|Natural|Neural/i.test(v.name+v.voiceURI))s+=4;if(/ar[-_]SA/i.test(v.lang))s+=2;return s};
+  return ar.slice().sort(function(a,b){return score(b)-score(a)})[0];
+}
+function isArabic(t){var s=String(t||'');var m=s.match(/[\u0600-\u06FF]/g);return m&&m.length>Math.max(3,s.length*0.35)}
 function pickVoice(gender){
   if(!S.voices.length) return null;
   var fem=/(Samantha|Karen|Moira|Tessa|Victoria|Serena|Aria|Jenny|Zira|Michelle|Emma|Female|Google US English)/i;
@@ -232,8 +244,14 @@ function speak(text,rate,cb){
   speechSynthesis.cancel();
   var u=new SpeechSynthesisUtterance(text);
   var c=CHARS[S.char];
-  u.lang=(S.voice&&S.voice.lang)||'en-US';
-  if(S.voice)u.voice=S.voice;
+  var arb=isArabic(text);
+  if(arb){
+    if(!S.arVoice){ setTalking(true); setTimeout(function(){setTalking(false); if(cb)cb()},Math.min(4000,text.length*70)); return; }
+    u.lang=S.arVoice.lang; u.voice=S.arVoice;
+  } else {
+    u.lang=(S.voice&&S.voice.lang)||'en-US';
+    if(S.voice)u.voice=S.voice;
+  }
   u.rate=rate||c.rate; u.pitch=c.pitch;
   u.onstart=function(){setTalking(true)};
   u.onend=function(){setTalking(false);if(cb)cb()};
@@ -243,34 +261,51 @@ function speak(text,rate,cb){
 function stopSpeak(){if(window.speechSynthesis)speechSynthesis.cancel();setTalking(false)}
 
 /* ---------- engine ---------- */
+function memBlock(){
+  var m=S.mem||{};
+  var parts=[];
+  if(m.name) parts.push('His name is '+m.name+'. Use it naturally now and then, not every sentence.');
+  if(m.weak&&m.weak.length) parts.push('Words he got wrong or struggled to pronounce in THIS session: '+m.weak.slice(-8).join(', ')+'. Weave one of them naturally into a reply when it fits, so he practises it again.');
+  if(m.summary) parts.push('What has happened so far in this conversation: '+m.summary);
+  if(m.turns) parts.push('This is turn '+m.turns+' of the conversation.');
+  return parts.length? '\nSESSION MEMORY (use it, do not recite it):\n- '+parts.join('\n- ')+'\n' : '';
+}
+function coreRules(){
+  return 'HOW TO UNDERSTAND HIM: he is an Egyptian learner and his English may be broken, with missing words or wrong word order. Always work out what he MEANS, then answer that meaning directly. Never give a generic reply that ignores what he said. If he asks you something, answer it first, then ask your question. If his sentence is genuinely impossible to understand (garbled speech recognition, no clear meaning), ask ONE short clarifying question instead of guessing.\n'+
+  'BILINGUAL: the person may write Arabic, English, or mix both in one sentence. Understand all of it. Answer in the language they used: mostly English -> reply in English; mostly Arabic -> reply in Arabic; mixed -> reply in English. Put the other language in "ar" (Arabic version of your reply) and keep it short.\n'+
+  'ARABIC STYLE: every Arabic word you write must be Egyptian colloquial (عامية مصرية) exactly as people speak in Cairo — never Modern Standard Arabic, never stiff.\n'+
+  'HOW TO TALK: 1-2 short sentences, like a real person chatting, never a paragraph and never a list. Simple words for his level. React to the detail he gave, not to the topic in general. Vary your openers, never start two replies the same way.\n'+
+  'BE A PROFESSIONAL TEACHER: notice what he is trying to say and quietly correct the one or two things that matter, not everything.';
+}
 function systemPrompt(){
   var c=CHARS[S.char];
-  if(S.mode==='ar2en') return 'You are a warm English teacher chatting with Mohamed, an Egyptian learner. He writes in Arabic; you answer in English.'+
+  if(S.mode==='ar2en') return 'You are a warm, expert English teacher. The person writes in Arabic; you give them the English.'+
    ' ALWAYS answer with ONE JSON object, nothing else: '+
-   '{"reply":"<the English translation of what he said, in natural spoken English — this is the main thing>",'+
-   '"ar":"<his Arabic repeated back, cleaned up>",'+
-   '"note_ar":"<one short Egyptian-Arabic tip: a word choice or a more natural way to say it>",'+
+   '{"reply":"<the English for what he said, natural spoken English — the main thing>",'+
+   '"ar":"<his Arabic repeated back, cleaned>",'+
+   '"note_ar":"<one short Egyptian-Arabic tip: word choice or a more natural phrasing>",'+
    '"corrections":[{"wrong":"<if HE tried English himself and got it wrong, his words>","right":"<corrected English>","why_ar":"<short reason>"}],'+
-   '"pron":[],"mistake":null}\n'+
-   'If he writes English instead of Arabic, treat it as a translation attempt: correct it in corrections and give the best English in reply. Keep note_ar very short.';
-  if(S.mode==='en2ar') return 'You are a warm English teacher chatting with Mohamed, an Egyptian learner. He writes in English; you explain it in Arabic.'+
+   '"pron":[],"mistake":null,"name":"","summary":"<one line: what this conversation is about + his weak spots>"}\n'+
+   coreRules()+'\nIf he writes English instead of Arabic, treat it as a translation attempt: correct it and give the best English in reply.'+memBlock();
+  if(S.mode==='en2ar') return 'You are a warm, expert English teacher. The person writes in English; you explain it in Arabic.'+
    ' ALWAYS answer with ONE JSON object, nothing else: '+
    '{"reply":"<one short English sentence reacting to what he said, ending with a short question>",'+
-   '"ar":"<the ARABIC MEANING of HIS English sentence, in Egyptian colloquial — this is the main thing>",'+
+   '"ar":"<the ARABIC MEANING of HIS English sentence, Egyptian colloquial — the main thing>",'+
    '"note_ar":"<one short tip: a better word or more natural phrasing>",'+
    '"corrections":[{"wrong":"<his exact wrong words>","right":"<corrected>","why_ar":"<short reason>"}],'+
-   '"pron":["<1-3 hard words from his sentence>"],"mistake":null}\n'+
-   'Translate his sentence faithfully first; then the tip.';
-  return c.persona+' '+LVL[S.level]+'\n'+
+   '"pron":["<1-3 hard words from his sentence>"],"mistake":null,"name":"","summary":"<one line: what this conversation is about + his weak spots>"}\n'+
+   coreRules()+'\nTranslate his sentence faithfully first, then the tip.'+memBlock();
+  return c.persona+' '+LVL[S.level]+'\n'+coreRules()+'\n'+
   'ALWAYS answer with ONE JSON object and nothing else (no markdown), in this exact shape:\n'+
-  '{"reply":"<your English reply: 1-2 short sentences, reacts to what he said, and ALWAYS ends with one short question>",'+
+  '{"reply":"<your English reply: 1-2 short sentences, answers what he actually said, and normally ends with one short question>",'+
   '"ar":"<Arabic translation of YOUR reply, Egyptian colloquial>",'+
   '"corrections":[{"wrong":"<his exact wrong words>","right":"<corrected version>","why_ar":"<very short reason in Egyptian Arabic>"}],'+
-  '"pron":["<1-3 English words from HIS sentence that are hard for Arabic speakers: th, p, v, silent letters, stress>"],"mistake":{"wrong":"<the wrong bit exactly as in your reply>","right":"<correct version>","why_ar":"<short reason in Egyptian Arabic>"}}\n'+
-  'MEANING ON DEMAND: if he asks what a word or a sentence means (for example \'يعني إيه go\' or \'what does this mean\'), answer instantly: put the Arabic meaning in "ar" and one very short English example sentence in "reply". Do this at any point in the chat, for single words too.\n'+
-  'MISTAKE GAME: in about one reply out of four put ONE small deliberate mistake inside your reply (wrong tense, wrong preposition, or one wrong word) so he can catch it, and describe it in "mistake"; in every other reply set "mistake":null. Never explain it yourself.\n'+
-  'BE CONSERVATIVE WITH CORRECTIONS: only list a mistake if it is clearly and objectively wrong in English grammar or word choice. If you are not sure, return an empty list. A wrong correction is worse than no correction. Never correct style, accents or preferences.\n'+
-  'Rules: never repeat his sentence back as your reply. Only real grammar or vocabulary mistakes go in corrections (max 3, [] if none). pron only from his own words ([] if none). Keep Arabic short and natural.';
+  '"pron":["<1-3 English words from HIS sentence that are hard for Arabic speakers>"],'+
+  '"mistake":{"wrong":"<the wrong bit exactly as in your reply>","right":"<correct version>","why_ar":"<short reason>"},'+
+  '"name":"<his name if he told you, else empty string>","summary":"<one line: what this conversation is about + his weak spots>"}\n'+
+  'BE CONSERVATIVE WITH CORRECTIONS: only list a mistake if it is clearly and objectively wrong in English grammar or word choice. If you are not sure, return an empty list. A wrong correction is worse than no correction. Never correct style or preferences.\n'+
+  'MEANING ON DEMAND: if he asks what a word or sentence means (for example \'يعني إيه go\'), answer instantly: Arabic meaning in "ar", one very short English example in "reply". Works for single words too.\n'+
+  'MISTAKE GAME: in about one reply out of four put ONE small deliberate mistake inside your reply (wrong tense, wrong preposition, or one wrong word) so he can catch it, and describe it in "mistake"; otherwise set "mistake":null. Never explain it yourself.'+memBlock();
 }
 function histMsgs(userText){
   var msgs=[{role:'system',content:systemPrompt()}];
@@ -474,7 +509,7 @@ function listen(onFinal,onPartial){
   if(!SR){toast('المتصفح دا مش بيدعم التعرف على الكلام — استخدم Chrome أو Safari، أو اكتب في الخانة');return false}
   try{REC=new SR()}catch(e){return false}
   alts=[]; var err=false;
-  REC.lang=(S.mode==='ar2en')?'ar-EG':'en-US'; REC.continuous=false; REC.interimResults=true; REC.maxAlternatives=5;
+  REC.lang=(S.mode==='ar2en')?'ar-EG':(S.sttLang||'en-US'); REC.continuous=false; REC.interimResults=true; REC.maxAlternatives=5;
   REC.onresult=function(e){
     var interim='';
     for(var i=e.resultIndex;i<e.results.length;i++){
@@ -547,9 +582,23 @@ function updScore(){
 
 /* ---------- flow ---------- */
 var GREET={
- leila:{en:"Hey Mohamed! I'm Leila. I'm really glad we get to talk. So tell me — how was your day today?",ar:"أهلاً محمد! أنا ليلى. مبسوطة إننا هنتكلم. قولي، يومك كان إيه النهاردة؟"},
- zaid:{en:"Well met, Mohamed. I'm Zaid. I travel between worlds, and I love hearing about yours. Tell me, what is one thing you want to do this year?",ar:"أهلاً بيك يا محمد. أنا زيد. بسافر بين عوالم، وبحب أسمع عن عالمك. قولي، إيه الحاجة اللي نفسك تعملها السنة دي؟"}
+ leila:{en:"Hey! I'm Leila. I'm really glad we get to talk. So tell me — how was your day today?",ar:"أهلاً! أنا ليلى. مبسوطة إننا هنتكلم. قولي، يومك كان إيه النهاردة؟"},
+ zaid:{en:"Well met. I'm Zaid. I travel between worlds, and I love hearing about yours. Tell me, what is one thing you want to do this year?",ar:"أهلاً بيك. أنا زيد. بسافر بين عوالم، وبحب أسمع عن عالمك. قولي، إيه الحاجة اللي نفسك تعملها السنة دي؟"}
 };
+function remember(res,hisText){
+  try{
+    S.mem=S.mem||{name:'',weak:[],summary:'',turns:0};
+    if(res.name&&typeof res.name==='string'&&res.name.length<25&&/^[A-Za-z\u0600-\u06FF \-']+$/.test(res.name)) S.mem.name=res.name.trim();
+    if(res.summary&&typeof res.summary==='string') S.mem.summary=res.summary.slice(0,220);
+    S.mem.turns=(S.mem.turns||0)+1;
+    var add=[];
+    (res.corrections||[]).forEach(function(c){ if(c&&c.wrong){ String(c.wrong).split(/\s+/).forEach(function(w){ var k=w.toLowerCase().replace(/[^a-z']/g,''); if(k.length>2) add.push(k) }) } });
+    (res.pron||[]).forEach(function(p){ var w=(typeof p==='string')?p:(p&&(p.english||p.word)); if(w){ var k=String(w).toLowerCase().replace(/[^a-z']/g,''); if(k.length>2) add.push(k) } });
+    S.mem.weak=S.mem.weak||[];
+    add.forEach(function(w){ if(S.mem.weak.indexOf(w)<0) S.mem.weak.push(w) });
+    if(S.mem.weak.length>20) S.mem.weak=S.mem.weak.slice(-20);
+  }catch(e){}
+}
 function buildMsgs(){
   var msgs=[{role:'system',content:systemPrompt()}];
   S.hist.slice(-8).forEach(function(m){msgs.push({role:m.role,content:m.content})});
@@ -567,7 +616,7 @@ function startChat(){
   updScore();
   $('ch-leila').classList.toggle('hidden',S.char!=='leila');
   $('ch-zaid').classList.toggle('hidden',S.char!=='zaid');
-  $('chat').innerHTML=''; S.hist=[]; busy=false; S.catches=0; updScore();
+  $('chat').innerHTML=''; S.hist=[]; busy=false; S.catches=0; S.mem={name:'',weak:[],summary:'',turns:0}; updScore();
   S.voice=pickVoice(c.voice);
   var g=GREET[S.char];
   if(S.mode==='ar2en') g={en:'Say anything in Arabic — I will give you the English for it. Ready?',ar:'قول أي حاجة بالعربي وأنا أقولك الإنجليزي بتاعها. جاهز؟'};
@@ -593,6 +642,7 @@ function sendUser(text){
     delTyping();
     S.hist.push({role:'assistant',content:res.reply});
     addBubble('bot',res.reply,res.ar,res.note_ar);
+    remember(res,text);
     addFixCard(res,text);
     if(res.mistake&&res.mistake.right) addCatchCard(res.mistake,res,text);
     busy=false; $('btn-mic').classList.remove('busy');
@@ -669,6 +719,13 @@ function init(){
       $('live').textContent=best;
       sendUser(best);
     },function(p){ $('live').textContent='… '+p });
+  };
+  var langBtn=$('btn-lang');
+  if(langBtn) langBtn.onclick=function(){
+    S.sttLang=(S.sttLang==='ar-EG')?'en-US':'ar-EG';
+    langBtn.textContent=(S.sttLang==='ar-EG')?'AR':'EN';
+    langBtn.style.color=(S.sttLang==='ar-EG')?'#7ff0c0':'#b9c0e0';
+    toast(S.sttLang==='ar-EG'?'هسمعك عربي':'هسمعك إنجليزي');
   };
   $('btn-send').onclick=function(){ sendUser($('txt').value) };
   $('txt').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); sendUser(this.value) } });
