@@ -163,8 +163,8 @@ select{font-family:inherit;font-size:.82rem;font-weight:700;color:var(--ink);bac
       <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="22" fill="#ffefdc"/><path d="M15 30c0-6 3.6-11 9-11s9 5 9 11" stroke="#ff7a59" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="15" r="4.2" fill="#ff7a59"/><path d="M12 34h24" stroke="#18a89b" stroke-width="3.4" stroke-linecap="round"/></svg>
     </div>
     <div>
-      <div class="brandname">اتكلم English — النطق</div>
-      <div class="brandsub">جملة جملة · معنى عربي · تصحيح كلمة كلمة</div>
+      <div class="brandname">اتكلم English</div>
+      <div class="brandsub">تدريب النطق · جملة جملة · تصحيح كلمة كلمة</div>
     </div>
     <div class="grow"></div>
     <div class="pill" id="streak-pill" title="أيام متتابعة">🔥 <span class="n" id="streak-n">0</span></div>
@@ -621,7 +621,7 @@ function scoreSentence(targetText,heardText){
     if(t&&!seen[t]){seen[t]=1;res.tips.push({w:wd.w,t:t})}
     else if(wd.status!=='ok'&&wd.heard&&wd.heard!==wd.expect){
       var key='h:'+wd.w;
-      if(!seen[key]){seen[key]=1;res.tips.push({w:wd.w,t:'اتسمعت "'+wd.heard+'" — قول "'+wd.expect+'" بالظبط وخلي النهاية واضحة',heard:wd.heard})}
+      if(!seen[key]){seen[key]=1;res.tips.push({w:wd.w,t:'اتسمعت "'+wd.heard+'" — المفروض "'+wd.expect+'". اسمعها من 🔊 وقولها لوحدها كام مرة.',heard:wd.heard})}
     }
   });
   return res;
