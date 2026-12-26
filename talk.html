@@ -119,6 +119,9 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
 
 .tbtn{white-space:nowrap}
 
+.chat{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16px);mask-image:linear-gradient(180deg,transparent 0,#000 16px)}
+.stage{border-bottom:1px solid rgba(43,51,80,.9)}
+
 </style>
 </head>
 <body>
@@ -330,6 +333,50 @@ function parseOut(txt){
   return {reply:t.replace(/^\{|\}$/g,'').slice(0,400)||'Sorry, say that again?',ar:'',corrections:[],pron:[]};
 }
 
+
+/* ---------- real pronunciation tips (no bare word lists) ---------- */
+var PRON_TIPS={know:'الـ k ساكنة: /noʊ/ مش "كنو"',knew:'الـ k ساكنة',knee:'الـ k ساكنة',knife:'الـ k ساكنة',
+ hour:'الـ h ساكنة: /ˈaʊər/',honest:'الـ h ساكنة',listen:'الـ t ساكنة: /ˈlɪsən/',castle:'الـ t ساكنة',
+ walk:'الـ l ساكنة: /wɔːk/',talk:'الـ l ساكنة',half:'الـ l ساكنة',calm:'الـ l ساكنة',salmon:'الـ l ساكنة',
+ island:'الـ s ساكنة: /ˈaɪlənd/',wednesday:'تنطق /ˈwenzdeɪ/ — الـ d ساكنة',receipt:'الـ p ساكنة: /rɪˈsiːt/',
+ climb:'الـ b ساكنة',doubt:'الـ b ساكنة',debt:'الـ b ساكنة',sign:'الـ g ساكنة',design:'الـ g ساكنة',
+ foreign:'الـ g ساكنة',answer:'الـ w ساكنة: /ˈænsər/',business:'تنطق /ˈbɪznəs/ مش "بيزنس" بالمد',
+ comfortable:'تنطق /ˈkʌmftəbl/ — مش كوم-فور-تابل',vegetable:'تنطق /ˈvedʒtəbl/ — ٣ مقاطع',
+ colleague:'تنطق /ˈkɒliːg/ — الـ ea = /iː/',schedule:'/ˈskedʒuːl/ — مش "شيدول"',queue:'تنطق /kjuː/ زي حرف Q',
+ recipe:'تنطق /ˈresəpi/ — مش "ري-سايب"',women:'تنطق /ˈwɪmɪn/ مش "وومان"',focus:'الـ o = /ə/: /ˈfoʊkəs/',
+ clothes:'تنطق /kloʊðz/ — الـ th مضمومة في الآخر',months:'آخرها /θs/ — خد وقتك',month:'تنتهي بـ /θ/ — اللسان بين الأسنان',
+ three:'th = /θ/ مش "تري"',think:'th = /θ/ مش "تينك"',thank:'th = /θ/ مش "تانك"',through:'تنطق /θruː/',
+ usually:'تنطق /ˈjuːʒuəli/ — zh مش z',actually:'تنطق /ˈæktʃuəli/',
+ definitely:'٤ مقاطع /ˈdefɪnətli/ مش "ديفاينتلي"',development:'التشديد على vel: de-VEL-op-ment',
+ opportunity:'٥ مقاطع — التشديد على tu: opp-or-TU-ni-ty',
+ experience:'التشديد على pier: ex-PE-ri-ence',technology:'التشديد على nol: tech-NO-logy',
+ interesting:'تنطق /ˈɪntrəstɪŋ/ — ٣ مقاطع مش ٤',favorite:'تنطق /ˈfeɪvərɪt/ — ٣ مقاطع',
+ temperature:'تنطق /ˈtemprətʃər/ — ٣ مقاطع',necessary:'الـ c = /s/: /ˈnesəsəri/',
+ procedure:'تنطق /prəˈsiːdʒər/ مش "بروسيدور"',invoice:'التشديد على الأول: /ˈɪnvɔɪs/',
+ budget:'الـ u = /ʌ/: /ˈbʌdʒɪt/',quarterly:'/ˈkwɔːrtərli/ — ٣ مقاطع',agree:'الـ ee = /iː/ طويلة',
+ agreement:'التشديد على gree: a-GREE-ment',negotiate:'التشديد على go: ne-GO-ti-ate',
+ supplier:'/səˈplaɪər/ — التشديد على ply',purchase:'/ˈpɜːrtʃəs/ مش "برتشيز"',
+ delivery:'التشديد على liv: de-LIV-er-y',warehouse:'/ˈweərhaʊs/ مش "وارهاوس"',quality:'/ˈkwɒləti/ مش "كواليتي"',
+ customer:'الـ u = /ʌ/: /ˈkʌstəmər/',presentation:'التشديد على ta: pre-sen-TA-tion',
+ revenue:'/ˈrevənuː/ — التشديد على الأول',salary:'/ˈsæləri/ — ٣ مقاطع',contract:'اسم: /ˈkɒntrækt/ — التشديد على الأول',
+ department:'التشديد على part: de-PART-ment',manager:'/ˈmænɪdʒər/ — ٣ مقاطع',request:'التشديد على quest: re-QUEST'};
+var VOICED_TH={the:1,this:1,that:1,these:1,those:1,there:1,they:1,them:1,their:1,then:1,than:1,mother:1,father:1,brother:1,other:1,another:1,weather:1,together:1,either:1,neither:1,with:1,without:1};
+function pronTip(word){
+  var w=String(word||'').toLowerCase().replace(/[^a-z']/g,'');
+  if(!w) return '';
+  if(PRON_TIPS[w]&&PRON_TIPS[w].length>1) return PRON_TIPS[w];
+  if(/th/.test(w)){
+    if(VOICED_TH[w]) return 'th مضمومة /ð/ — اللسان بين الأسنان مع اهتزاز بسيط';
+    if(w.length>3) return 'th = /θ/ — اللسان بين الأسنان من غير اهتزاز، مش "ت" ولا "س"';
+  }
+  if(/^p/.test(w)&&w.length>=4) return 'الـ p مش b — اطبق شفايفك وانفخ هوا من غير صوت';
+  if(/v/.test(w)&&w.length>=4) return 'الـ v مش f — الشفة تحت على الأسنان العليا مع صوت';
+  if(/ed$/.test(w)&&w.length>4) return 'نهاية -ed: /t/ بعد صوت ساكن (worked)، /d/ بعد مجهور (played)، /ɪd/ بعد t أو d';
+  if(/s$/.test(w)&&w.length>4&&!/ss$/.test(w)) return 'نهاية -s: /s/ بعد المهموس، /z/ بعد المجهور، /ɪz/ بعد s, z, sh, ch';
+  if(w.length>=10) return 'كلمة طويلة — التشديد على مقطع واحد والباقي خفيف';
+  return '';
+}
+
 /* ---------- chat ui ---------- */
 function addBubble(who,en,ar,note){
   var d=document.createElement('div');
@@ -378,7 +425,8 @@ function addFixCard(res,hisText){
     h+='<div class="it"><span class="wr">'+esc(c.wrong||'')+'</span><span style="color:#7f88ad">→</span><span class="ri">'+esc(c.right||'')+'</span>'+
        (c.why_ar?'<div class="why">'+esc(c.why_ar)+'</div>':'')+'</div>';
   });
-  if(pron.length) h+='<div class="pron">🗣️ تصحيح النطق — ركّز على: '+pron.slice(0,3).map(function(w){return '<b>'+esc(w)+'</b>'}).join(' · ')+'</div>';
+  var realPron=pron.map(function(w){return {w:w,t:pronTip(w)}}).filter(function(x){return x.t}).slice(0,3);
+  if(realPron.length) h+='<div class="pron">🗣️ تصحيح النطق:<br>'+realPron.map(function(x){return '<b>'+esc(x.w)+'</b> — '+esc(x.t)}).join('<br>')+'</div>';
   if(corr.length) h+='<button class="drill">🎤 اتدرّب على الجملة الصح</button><button class="drill" data-bad="1" style="background:#2a2438;border-color:#4a3f66;color:#c9b8ff;margin-inline-start:6px">✋ مش غلط</button>';
   d.innerHTML=h;
   var bad=d.querySelector('[data-bad]');
@@ -491,7 +539,11 @@ function addCatchCard(m,res,hisText){
   };
   $('chat').appendChild(d); scrollChat();
 }
-function updScore(){ var el=$('score'); if(el) el.textContent='🎯 '+(S.catches||0); }
+function updScore(){
+  var el=$('chname'); if(!el) return;
+  var mn=S.mode==='chat'?'محادثة':(S.mode==='ar2en'?'عربي→إنجليزي':'إنجليزي→معنى');
+  el.textContent=CHARS[S.char].name+' · '+mn+' · 🎯 '+(S.catches||0);
+}
 
 /* ---------- flow ---------- */
 var GREET={
@@ -510,7 +562,9 @@ function startChat(){
   $('v-stage').classList.remove('hidden');
   $('v-bar').style.display='block';
   $('chname').textContent=c.name;
-  var mb=$('modebadge'); if(mb) mb.textContent=MODE_TEXT[S.mode]||'';
+  var mb=$('modebadge'); if(mb) mb.style.display='none';
+  var sc0=$('score'); if(sc0) sc0.style.display='none';
+  updScore();
   $('ch-leila').classList.toggle('hidden',S.char!=='leila');
   $('ch-zaid').classList.toggle('hidden',S.char!=='zaid');
   $('chat').innerHTML=''; S.hist=[]; busy=false; S.catches=0; updScore();
@@ -519,6 +573,7 @@ function startChat(){
   if(S.mode==='ar2en') g={en:'Say anything in Arabic — I will give you the English for it. Ready?',ar:'قول أي حاجة بالعربي وأنا أقولك الإنجليزي بتاعها. جاهز؟'};
   if(S.mode==='en2ar') g={en:'Say a sentence in English and I will tell you what it means in Arabic. Go ahead!',ar:'قول جملة بالإنجليزي وأنا أقولك معناها بالعربي. اتفضل!'};
   addBubble('bot',g.en,g.ar);
+  setTimeout(function(){ var c=$('chat'); if(c) c.scrollTop=0; },60);
   S.hist.push({role:'assistant',content:g.en});
   status('بتتكلم…');
   setTimeout(function(){ speak(g.en,null,function(){ status('جاهز') }) },350);
