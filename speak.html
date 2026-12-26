@@ -230,6 +230,7 @@ select{font-family:inherit;font-size:.82rem;font-weight:700;color:var(--ink);bac
       <div class="audio-row">
         <button class="aud" id="btn-play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg> اسمع</button>
         <button class="aud" id="btn-slow">🐢 بطيء</button>
+        <button class="aud" id="btn-words">🔤 كلمة كلمة</button>
         <button class="aud" id="btn-hide-ar">🫣 اخفي المعنى</button>
       </div>
       <div class="tipbox hidden" id="pre-tip"></div>
@@ -342,7 +343,7 @@ function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');cle
 var KEY='speakpro.v1';
 var S=load();
 function load(){
-  var d={settings:{voice:'',rate:0.95,showAr:true,count:10,adaptive:true,sec:'everyday',level:'all'},
+  var d={settings:{voice:'',rate:0.95,showAr:true,count:10,adaptive:true,sec:'everyday',level:'intermediate'},
          prog:{}, weak:{}, tries:0, mastered:0, streak:{last:'',n:0}, daily:{date:'',n:0}};
   try{var raw=localStorage.getItem(KEY); if(raw){var p=JSON.parse(raw); Object.keys(d).forEach(function(k){ if(p[k]!==undefined) d[k]=p[k]; }); Object.keys(d.settings).forEach(function(k){ if(p.settings&&p.settings[k]!==undefined) d.settings[k]=p.settings[k]; });}}catch(e){}
   return d;
@@ -544,8 +545,10 @@ function phon(w){
      .replace(/[aeiouy]+/g,'a');
   return s;
 }
+function stem(w){return w.replace(/(ing|ed|es|s)$/,'')}
 function sim(a,b){
   if(a===b) return 1;
+  if(a.length>=3&&b.length>=3&&stem(a)===stem(b)) return 0.88;
   var r=levRatio(a,b);
   var p=phon(a)===phon(b)?0.92:0;
   var shorter=Math.min(a.length,b.length);
@@ -755,6 +758,7 @@ function renderSentence(){
     tb.classList.remove('hidden');
     tb.innerHTML='💡 خلي بالك: '+tr.map(function(x){return '<b>'+esc(x.w)+'</b> — '+esc(x.t)}).join(' &nbsp;·&nbsp; ');
   } else tb.classList.add('hidden');
+  setTimeout(function(){ if(!document.hidden) speak(s.en,S.settings.rate); },420);
   $('btn-rec').className='rec-btn';
   $('rec-label').textContent=selfMode()?'اضغط وسجّل صوتك':'اضغط واتكلم';
   $('live').textContent='';
@@ -959,6 +963,15 @@ function init(){
   $('btn-quit').onclick=function(){ stopSpeak(); stopRec(); show('home'); renderHome(); };
   $('btn-play').onclick=function(){ stopSpeak(); speak(cur().en,S.settings.rate); };
   $('btn-slow').onclick=function(){ stopSpeak(); speak(cur().en,0.62); };
+  $('btn-words').onclick=function(){
+    stopSpeak();
+    var ws=cur().en.replace(/[.,!?;:]/g,'').split(/\s+/).filter(Boolean), i=0;
+    (function step(){
+      if(i>=ws.length) return;
+      var w=ws[i++];
+      speak(w,0.75,function(){ setTimeout(step,260) });
+    })();
+  };
   $('btn-hide-ar').onclick=function(){
     S.settings.showAr=!S.settings.showAr; save();
     $('ar').style.display=S.settings.showAr?'block':'none';
